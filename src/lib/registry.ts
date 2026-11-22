@@ -57,7 +57,7 @@ export const SOURCES: Record<SourceId, Source> = {
     publishLag: "—",
     freshness: "—",
     connection: "unavailable",
-    unavailableReason: "검증된 공식 RSS 주소를 확인하지 못함 (시도한 주소 404·503). 제도 변경 뉴스는 표시하지 않음",
+    unavailableReason: "금융위원회 보도자료는 아래 ‘경제 소식’의 공식 RSS로 수집 (현재 기관 측 점검 중이면 그대로 표시). 금감원·국세청은 RSS 미확인",
     fields: ["regulation", "macro"],
   },
 };

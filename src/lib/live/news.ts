@@ -15,6 +15,12 @@ export const NEWS_FEEDS = {
     url: "https://www.bok.or.kr/portal/bbs/B0000501/news.rss?menuNo=201263",
     home: "https://www.bok.or.kr/portal/bbs/B0000501/list.do?menuNo=201263",
   },
+  fsc: {
+    name: "금융위원회 보도자료",
+    kind: "공식" as const,
+    url: "https://www.fsc.go.kr/about/fsc_bbs_rss/?fid=0111",
+    home: "https://www.fsc.go.kr/no010101",
+  },
   yna: {
     name: "연합뉴스 경제",
     kind: "언론" as const,
@@ -64,7 +70,11 @@ export async function fetchFeed(id: FeedId): Promise<NewsItem[]> {
   const t = setTimeout(() => ctrl.abort(), 12000);
   try {
     const res = await fetch(NEWS_FEEDS[id].url, { cache: "no-store", signal: ctrl.signal, headers: { "User-Agent": "Mozilla/5.0 (personal dashboard)" } });
-    if (!res.ok) throw new SourceError("http", `HTTP ${res.status}`);
+    if (!res.ok) {
+      // 기관이 짧은 안내문(예: '현재 RSS 서비스 점검 중입니다.')을 주면 그대로 보여준다
+      const note = (await res.text().catch(() => "")).trim().slice(0, 60);
+      throw new SourceError("http", `HTTP ${res.status}${note && !note.startsWith("<") ? ` · ${note}` : ""}`);
+    }
     const items = parseRss(await res.text());
     if (!items.length) throw new SourceError("empty", "피드에 항목 없음");
     return items;

@@ -49,6 +49,7 @@ export default async function BriefingPage({ searchParams }: { searchParams: Pro
         <h2 id="news-h">경제 소식</h2>
         <div className="news-grid">
           <NewsList feed="bok" limit={8} />
+          <NewsList feed="fsc" limit={8} />
           <NewsList feed="yna" limit={8} />
           <NewsList feed="ynaMarket" limit={8} />
         </div>

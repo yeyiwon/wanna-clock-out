@@ -1,161 +1,127 @@
 import Link from "next/link";
-import { CopyBlock } from "@/components/CopyBlock";
 import { Icon } from "@/components/Icon";
+import { NewsList } from "@/components/NewsList";
+import { TodoPanel } from "@/components/TodoPanel";
+import { TASKS } from "@/lib/builder";
 import { fmtShort } from "@/lib/calendar";
 import { compare, ensureData, findIndicator, refDate } from "@/lib/data";
 import { fmtDelta, fmtValue, signClass, unitLabel } from "@/lib/format";
-import { FLOW, SECURITY, START_STEPS, THREE_TOOLS, WANT_TO } from "@/lib/guide";
-import { PROMPTS } from "@/lib/prompts";
-
-const QUICK = ["전표", "엑셀 취합", "결산", "현금흐름", "공시", "알림"];
 
 export default async function Home() {
   await ensureData();
   const view = refDate();
   const econ = ["usdkrw", "kospi", "ktb3"].map((id) => compare(findIndicator(id)!, view, "D"));
-  const featured = ["b1-merge", "b4-voucher", "b3-issues"].map((id) => PROMPTS.find((p) => p.id === id)!);
 
   return (
     <>
-      <section className="hero">
-        <div className="hero-copy">
-          <h1>
-            AI 업무 수첩에
-            <br />
-            오신 걸 환영해요
-          </h1>
-          <p className="lede">회계·재무 일에 바로 쓰도록 Notion에 정리해 둔 AI 활용법이에요. 찾고, 복사하고, ChatGPT·Claude에 붙여넣기만 하면 돼요.</p>
-          <form action="/prompts" className="hero-search" role="search">
-            <label className="search big">
-              <span className="sr-only">프롬프트 검색</span>
-              <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden>
-                <circle cx="7" cy="7" r="4.5" />
-                <path d="M10.5 10.5L14 14" />
-              </svg>
-              <input type="search" name="q" placeholder="어떤 일을 도와줄까요? 예: 엑셀 취합" />
-            </label>
-            <button className="btn primary big" type="submit">
-              찾기
-            </button>
-          </form>
-          <p className="quick">
-            {QUICK.map((q) => (
-              <Link key={q} href={`/prompts?q=${encodeURIComponent(q)}`} className="chip-link">
-                {q}
-              </Link>
-            ))}
-          </p>
-        </div>
-
-        <ol className="steps3" aria-label="처음 3단계">
-          {START_STEPS.map((s) => (
-            <li key={s.n}>
-              <Link href={s.href}>
-                <span className="step-n">{s.n}</span>
-                <span className="step-text">
-                  <b>{s.title}</b>
-                  <span>{s.body}</span>
-                </span>
-                <Icon name="arrow" className="step-go" />
-              </Link>
-            </li>
-          ))}
-        </ol>
+      <section className="home-top" aria-label="바로가기">
+        <Link href="/builder" className="btn primary">
+          프롬프트 만들기
+        </Link>
+        <form action="/prompts" role="search" className="hh-search">
+          <label className="search">
+            <span className="sr-only">가이드 검색</span>
+            <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden>
+              <circle cx="7" cy="7" r="4.5" />
+              <path d="M10.5 10.5L14 14" />
+            </svg>
+            <input type="search" name="q" placeholder="Notion 가이드에서 찾기 (예: 결산, 엑셀)" />
+          </label>
+        </form>
       </section>
 
-      <section className="block" aria-labelledby="want-h">
-        <h2 id="want-h">하고 싶은 일로 찾기</h2>
-        <ul className="want">
-          {WANT_TO.map((w) => (
-            <li key={w.want}>
-              <Link href={w.href}>
-                <span>{w.want}</span>
-                <span className="want-go">
-                  {w.go} <Icon name="arrow" size={14} />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="home-grid">
+        <section className="panel todo-panel" aria-labelledby="todo-h">
+          <h2 id="todo-h" className="panel-h">오늘 할 일</h2>
+          <TodoPanel />
+        </section>
 
-      <section className="block" aria-labelledby="tools-h">
-        <h2 id="tools-h">세 도구만 기억하세요</h2>
-        <div className="trio">
-          {THREE_TOOLS.map((t) => (
-            <a key={t.name} href={t.url} target="_blank" rel="noreferrer" className="trio-item">
-              <b>
-                {t.name} <Icon name="external" size={13} />
-              </b>
-              <span>{t.role}</span>
-            </a>
-          ))}
-        </div>
-        <ol className="flow" aria-label="사용 흐름">
-          {FLOW.map((f) => (
-            <li key={f}>{f}</li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="block" aria-labelledby="fav-h">
-        <div className="block-head">
-          <h2 id="fav-h">가장 많이 쓰는 문장</h2>
-          <Link href="/prompts" className="more">
-            전체 {PROMPTS.length}개 보기 <Icon name="arrow" size={14} />
-          </Link>
-        </div>
-        <div className="featured">
-          {featured.map((p) => (
-            <article key={p.id} className="feat">
-              <h3>{p.title}</h3>
-              <CopyBlock p={p} compact />
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="block econ-mini" aria-labelledby="econ-h">
-        <div className="block-head">
-          <h2 id="econ-h">경제 한눈에</h2>
-          <Link href="/briefing" className="more">
-            자세히 <Icon name="arrow" size={14} />
-          </Link>
-        </div>
-        <ul className="econ-row">
-          {econ.map((c) => {
-            const d = fmtDelta(c.indicator, c.delta, c.pct);
-            return (
-              <li key={c.indicator.id}>
-                <span className="econ-name">{c.indicator.name}</span>
-                {c.current ? (
-                  <>
-                    <span className="econ-val num">
-                      {fmtValue(c.indicator, c.current.value)}
-                      <span className="unit">{unitLabel(c.indicator)}</span>
+        <aside className="home-side">
+          <section aria-labelledby="mk-h">
+            <h2 id="mk-h" className="side-h">바로 만들기</h2>
+            <ul className="quick-tasks">
+              {TASKS.map((t) => (
+                <li key={t.id}>
+                  <Link href={`/builder?task=${t.id}`}>
+                    <span>
+                      <b>{t.name}</b>
+                      <span>{t.blurb}</span>
                     </span>
-                    <span className={`num small ${signClass(d.sign)}`}>
-                      전일 대비 {d.main} {d.sub}
-                    </span>
-                    <span className="dim small">{fmtShort(c.current.date)} 기준 · 한국은행 · 실시간 아님</span>
-                  </>
-                ) : (
-                  <span className="dim small">확인 불가 — {c.avail.message}</span>
-                )}
+                    <Icon name="arrow" size={15} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section aria-labelledby="gd-h">
+            <h2 id="gd-h" className="side-h">가이드</h2>
+            <ul className="quick-tasks">
+              <li>
+                <Link href="/setup">
+                  <span>
+                    <b>처음 설정</b>
+                    <span>ChatGPT·Claude 지침 복사</span>
+                  </span>
+                  <Icon name="arrow" size={15} />
+                </Link>
               </li>
-            );
-          })}
-        </ul>
-      </section>
+              <li>
+                <Link href="/prompts">
+                  <span>
+                    <b>프롬프트 모음</b>
+                    <span>Notion 문장 검색·복사</span>
+                  </span>
+                  <Icon name="arrow" size={15} />
+                </Link>
+              </li>
+              <li>
+                <Link href="/automation">
+                  <span>
+                    <b>자동화 가이드</b>
+                    <span>정기 알림 · 추천 도구</span>
+                  </span>
+                  <Icon name="arrow" size={15} />
+                </Link>
+              </li>
+            </ul>
+          </section>
 
-      <section className="block safety" aria-labelledby="safe-h">
-        <h2 id="safe-h">꼭 지켜 주세요</h2>
-        <ul>
-          {SECURITY.map((s) => (
-            <li key={s}>{s}</li>
-          ))}
-        </ul>
-      </section>
+          <section className="news-side">
+            <NewsList feed="yna" limit={4} />
+          </section>
+
+          <section aria-labelledby="ec-h" className="econ-side">
+            <h2 id="ec-h" className="side-h">
+              경제 한 줄 <Link href="/briefing">자세히</Link>
+            </h2>
+            <ul>
+              {econ.map((c) => {
+                const d = fmtDelta(c.indicator, c.delta, c.pct);
+                return (
+                  <li key={c.indicator.id}>
+                    <span className="ec-name">{c.indicator.short}</span>
+                    {c.current ? (
+                      <>
+                        <span className="ec-val num">
+                          {fmtValue(c.indicator, c.current.value)}
+                          <span className="unit">{unitLabel(c.indicator)}</span>
+                        </span>
+                        <span className={`ec-d num ${signClass(d.sign)}`}>{d.main}</span>
+                      </>
+                    ) : (
+                      <span className="ec-na">확인 불가</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="ec-src">
+              {econ[0].current ? `${fmtShort(econ[0].current.date)} 기준 · ` : ""}한국은행 일별 확정치 · 실시간 아님
+            </p>
+          </section>
+        </aside>
+      </div>
     </>
   );
 }

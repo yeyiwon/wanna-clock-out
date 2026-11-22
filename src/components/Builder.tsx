@@ -1,222 +1,308 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { TASKS, compose, initialValues, missingRequired, type TaskType, type Values } from "@/lib/builder";
-import { NOTION_PAGES, PROMPTS, type Tool } from "@/lib/prompts";
+import { useMemo, useRef, useState } from "react";
+import { OUTPUT_FORMATS, TASKS, compose, initialValues, looksSensitive, missingRequired, savableValues, type Task, type Tool, type Values } from "@/lib/builder";
+import { NOTION_PAGES, PROMPTS } from "@/lib/prompts";
 import { CopyButton } from "./CopyButton";
-import { earn } from "./dragon-store";
 import { Handoff } from "./Handoff";
 import { Icon } from "./Icon";
-import { petSay } from "./pet-bus";
 import { parseJSON, useStoredRaw, writeStored } from "./useStored";
+import { petSay } from "./pet-bus";
 
-const SAVED_KEY = "pfi_builder_templates";
+// 저장하는 것: 작업 유형 · 선택형 값 · 추천 AI · 결과 형식. 자유 입력(작업 순서·참고 상황)은 저장하지 않는다.
+const LAST_KEY = "pfi_builder_last";
+const PRESET_KEY = "pfi_builder_presets";
 
-interface Saved {
-  id: string;
-  name: string;
+interface Setting {
   task: string;
   tool: Tool;
+  format: string;
   values: Values;
-  extra: string;
-  savedAt: string;
+}
+interface Preset extends Setting {
+  id: string;
+  name: string;
 }
 
-export function Builder() {
-  const [taskId, setTaskId] = useState(TASKS[0].id);
-  const task = TASKS.find((t) => t.id === taskId)!;
-  const [values, setValues] = useState<Record<string, Values>>({});
-  const [tool, setTool] = useState<Tool>(TASKS[0].recommended);
-  const [extra, setExtra] = useState("");
-  const [name, setName] = useState("");
-  const [saveMsg, setSaveMsg] = useState<string | null>(null);
-  const v = values[taskId] ?? initialValues(task);
-  const out = useMemo(() => compose(task, v, tool, extra), [task, v, tool, extra]);
-  const missing = missingRequired(task, v);
-  const savedRaw = useStoredRaw(SAVED_KEY);
-  const saved = useMemo(() => parseJSON<Saved[]>(savedRaw, []), [savedRaw]);
+const findPrompt = (id: string) => PROMPTS.find((p) => p.id === id);
 
-  const set = (k: string, val: string | string[]) => setValues((all) => ({ ...all, [taskId]: { ...v, [k]: val } }));
-  const pick = (t: TaskType) => {
-    setTaskId(t.id);
-    setTool(t.recommended);
-    petSay("think", `${t.name}! 빈칸만 채워 주세요.`, 2200);
+export function Builder({ initialTask, initialPreset }: { initialTask?: string; initialPreset?: string }) {
+  const lastRaw = useStoredRaw(LAST_KEY);
+  const presetRaw = useStoredRaw(PRESET_KEY);
+  const last = useMemo(() => parseJSON<Record<string, Setting>>(lastRaw, {}), [lastRaw]);
+  const presets = useMemo(() => parseJSON<Preset[]>(presetRaw, []), [presetRaw]);
+
+  const [taskId, setTaskId] = useState(TASKS.some((t) => t.id === initialTask) ? initialTask! : TASKS[0].id);
+  const task = TASKS.find((t) => t.id === taskId)!;
+  const [byTask, setByTask] = useState<Record<string, { values: Values; tool: Tool; format: string }>>({});
+  const cur = byTask[taskId] ?? {
+    values: { ...initialValues(task), ...(last[taskId]?.values ?? {}) },
+    tool: last[taskId]?.tool ?? task.recommended,
+    format: last[taskId]?.format ?? OUTPUT_FORMATS[0],
   };
+  const [edited, setEdited] = useState<string | null>(null);
+  const [stale, setStale] = useState(false); // 직접 고친 뒤 입력이 바뀌었는지
+  const [presetName, setPresetName] = useState("");
+  const [note, setNote] = useState<string | null>(null);
+  const complete = useRef<Record<string, boolean>>({});
+  const [presetApplied, setPresetApplied] = useState(false);
+  // 내 지식에서 고른 설정을 한 번만 불러온다 (저장소를 읽은 뒤)
+  if (initialPreset && !presetApplied && presetRaw !== undefined) {
+    const p = presets.find((x) => x.id === initialPreset);
+    const t = p && TASKS.find((x) => x.id === p.task);
+    setPresetApplied(true);
+    if (p && t) {
+      setTaskId(t.id);
+      setByTask((all) => ({ ...all, [t.id]: { values: { ...initialValues(t), ...p.values }, tool: p.tool, format: p.format } }));
+    }
+  }
+
+  const generated = useMemo(() => compose({ task, values: cur.values, tool: cur.tool, format: cur.format, find: findPrompt }), [task, cur.values, cur.tool, cur.format]);
+  const output = edited ?? generated;
+  const missing = missingRequired(task, cur.values);
+  const freeText = [...task.slots.filter((s) => s.kind === "area" || s.kind === "text").map((s) => cur.values[s.key] ?? ""), ...(task.context ?? []).map((c) => cur.values[c.key] ?? "")].join(" ");
+  const warn = looksSensitive(freeText);
+
+  const update = (patch: Partial<{ values: Values; tool: Tool; format: string }>) => {
+    const next = { ...cur, ...patch };
+    setByTask((all) => ({ ...all, [taskId]: next }));
+    if (edited !== null) setStale(true); // 직접 고친 내용은 지우지 않고, 새로 만들지 묻는다
+    const nowMissing = missingRequired(task, next.values).length;
+    if (nowMissing === 0 && !complete.current[taskId]) {
+      complete.current[taskId] = true;
+      petSay("happy", "빈칸 완성! 복사하면 돼요.", 2200);
+    }
+    if (nowMissing > 0) complete.current[taskId] = false;
+  };
+  const setVal = (k: string, val: string) => update({ values: { ...cur.values, [k]: val } });
+
+  const rememberLast = () => {
+    const s: Setting = { task: taskId, tool: cur.tool, format: cur.format, values: savableValues(task, cur.values) };
+    writeStored(LAST_KEY, JSON.stringify({ ...last, [taskId]: s }));
+  };
+
+  const choose = (t: Task) => {
+    setTaskId(t.id);
+    setEdited(null);
+    setStale(false);
+  };
+
+  const base = findPrompt(task.base)!;
 
   return (
     <div className="builder">
-      <section className="b-types" aria-label="작업 유형">
-        <h2 className="b-step">
-          <span className="step-n">1</span> 어떤 일인가요?
-        </h2>
-        <div className="types" role="radiogroup" aria-label="작업 유형">
-          {TASKS.map((t) => (
-            <button key={t.id} type="button" role="radio" aria-checked={t.id === taskId} className="type" onClick={() => pick(t)}>
-              <b>{t.name}</b>
-              <span>{t.blurb}</span>
-            </button>
-          ))}
-        </div>
-      </section>
+      <div className="task-picker" role="radiogroup" aria-label="작업 유형">
+        {TASKS.map((t) => (
+          <button key={t.id} type="button" role="radio" aria-checked={t.id === taskId} className="task-pill" onClick={() => choose(t)}>
+            <b>{t.name}</b>
+            <span>{t.blurb}</span>
+          </button>
+        ))}
+      </div>
 
-      <div className="b-main">
-        <section className="b-form" aria-labelledby="b2">
-          <h2 className="b-step" id="b2">
-            <span className="step-n">2</span> 빈칸 채우기
-          </h2>
+      <div className="b-grid">
+        <section className="b-input" aria-labelledby="b-in">
+          <h2 id="b-in" className="b-h">빈칸 채우기</h2>
           <p className="b-privacy">
-            <Icon name="check" size={14} /> 입력한 내용은 이 브라우저 밖으로 보내지 않아요. 실제 회사 이름·금액·거래처는 넣지 마세요.
+            <Icon name="check" size={14} /> 입력은 이 브라우저 안에서만 조립돼요. 실제 회사 이름·거래처·금액·계좌는 넣지 마세요.
           </p>
-          {task.fields.map((f) => (
-            <div className="field" key={`${taskId}-${f.key}`}>
-              {f.kind === "multi" ? (
-                <fieldset className="multi">
-                  <legend className="label">{f.label}</legend>
+
+          {task.slots.map((s) => (
+            <div className="field" key={`${taskId}-${s.key}`}>
+              {s.kind === "multi" || s.kind === "choice" ? (
+                <fieldset className="fs">
+                  <legend className="label">
+                    {s.label}
+                    {s.required && <span className="req">필수</span>}
+                  </legend>
                   <div className="chips">
-                    {f.options.map((o) => {
-                      const cur = (v[f.key] as string[]) ?? [];
-                      const on = cur.includes(o);
+                    {s.options!.map((o) => {
+                      const val = cur.values[s.key] ?? "";
+                      const list = val.split("|").filter(Boolean);
+                      const on = s.kind === "multi" ? list.includes(o) : val === o;
                       return (
-                        <button key={o} type="button" className="chip-btn" aria-pressed={on} onClick={() => set(f.key, on ? cur.filter((x) => x !== o) : [...cur, o])}>
+                        <button
+                          key={o}
+                          type="button"
+                          className="chip-btn"
+                          aria-pressed={on}
+                          onClick={() => setVal(s.key, s.kind === "multi" ? (on ? list.filter((x) => x !== o) : [...list, o]).join("|") : o)}
+                        >
                           {o}
                         </button>
                       );
                     })}
                   </div>
                 </fieldset>
-              ) : f.kind === "choice" ? (
-                <fieldset className="multi">
-                  <legend className="label">{f.label}</legend>
-                  <div className="chips">
-                    {f.options.map((o) => (
-                      <button key={o} type="button" className="chip-btn" aria-pressed={v[f.key] === o} onClick={() => set(f.key, o)}>
-                        {o}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
               ) : (
                 <>
-                  <label htmlFor={`f-${f.key}`}>
-                    {f.label}
-                    {f.required && <span className="req"> 필수</span>}
+                  <label htmlFor={`s-${s.key}`}>
+                    {s.label}
+                    {s.required && <span className="req">필수</span>}
                   </label>
-                  {f.kind === "area" ? (
-                    <textarea id={`f-${f.key}`} className="input plain" rows={3} placeholder={f.placeholder} value={(v[f.key] as string) ?? ""} onChange={(e) => set(f.key, e.target.value)} />
+                  {s.kind === "area" ? (
+                    <textarea id={`s-${s.key}`} className="input soft" rows={3} placeholder={s.placeholder} value={cur.values[s.key] ?? ""} onChange={(e) => setVal(s.key, e.target.value)} />
                   ) : (
-                    <input id={`f-${f.key}`} className="input" placeholder={f.placeholder} value={(v[f.key] as string) ?? ""} onChange={(e) => set(f.key, e.target.value)} />
+                    <input
+                      id={`s-${s.key}`}
+                      className="input"
+                      inputMode={s.kind === "number" ? "numeric" : undefined}
+                      placeholder={s.placeholder}
+                      value={cur.values[s.key] ?? ""}
+                      onChange={(e) => setVal(s.key, s.kind === "number" ? e.target.value.replace(/[^\d]/g, "").slice(0, 3) : e.target.value)}
+                    />
                   )}
-                  {f.hint && <span className="dim small">{f.hint}</span>}
+                  {s.hint && <span className="hint">{s.hint}</span>}
                 </>
               )}
             </div>
           ))}
-          <div className="field">
-            <label htmlFor="f-extra">더 바라는 점 (선택)</label>
-            <input id="f-extra" className="input" placeholder="예: 표는 5행 이내로, 쉬운 말로" value={extra} onChange={(e) => setExtra(e.target.value)} />
-          </div>
-          <p className="dim small">
-            바탕이 된 Notion 문장:{" "}
-            {task.basedOn.map((id, i) => {
-              const p = PROMPTS.find((x) => x.id === id);
-              return p ? (
-                <a key={id} href={NOTION_PAGES[p.page]} target="_blank" rel="noreferrer">
-                  {i > 0 && ", "}
-                  {p.title}
-                </a>
-              ) : null;
-            })}
+
+          {(task.context ?? []).map((c) => (
+            <div className="field" key={`${taskId}-${c.key}`}>
+              <label htmlFor={`c-${c.key}`}>{c.label}</label>
+              <input id={`c-${c.key}`} className="input" placeholder={c.placeholder} value={cur.values[c.key] ?? ""} onChange={(e) => setVal(c.key, e.target.value)} />
+            </div>
+          ))}
+
+          <fieldset className="fs">
+            <legend className="label">결과를 어떻게 받을까요?</legend>
+            <div className="chips">
+              {OUTPUT_FORMATS.map((f) => (
+                <button key={f} type="button" className="chip-btn" aria-pressed={cur.format === f} onClick={() => update({ format: f })}>
+                  {f}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          {warn && (
+            <p className="b-warn" role="alert">
+              {warn}가 보여요. 실제 정보라면 지우고 가상 값으로 바꿔 주세요. (이 칸은 기기에 저장되지 않아요)
+            </p>
+          )}
+
+          <p className="b-source">
+            바탕: Notion &lsquo;
+            <a href={NOTION_PAGES[base.page]} target="_blank" rel="noreferrer">
+              {base.title}
+            </a>
+            &rsquo; 원문의 빈칸에 값을 넣어요.
           </p>
         </section>
 
-        <section className="b-out" aria-labelledby="b3">
-          <div className="b-out-head">
-            <h2 className="b-step" id="b3">
-              <span className="step-n">3</span> 완성!
-            </h2>
-            <div className="seg" role="group" aria-label="어디에 쓸까요">
+        <section className="b-result" aria-labelledby="b-out">
+          <div className="b-result-head">
+            <h2 id="b-out" className="b-h">완성된 프롬프트</h2>
+            <div className="seg" role="group" aria-label="어느 AI용으로 만들까요">
               {(["chatgpt", "claude"] as Tool[]).map((x) => (
-                <button key={x} type="button" aria-current={tool === x ? "true" : undefined} onClick={() => setTool(x)}>
-                  {x === "claude" ? "Claude용" : "ChatGPT용"}
+                <button key={x} type="button" aria-current={cur.tool === x ? "true" : undefined} onClick={() => update({ tool: x })}>
+                  {x === "claude" ? "Claude" : "ChatGPT"}
                   {task.recommended === x && <span className="rec">추천</span>}
                 </button>
               ))}
             </div>
           </div>
-          {missing.length > 0 && <p className="b-missing">‘{missing.join(", ")}’을(를) 채우면 [ ] 자리가 완성돼요.</p>}
-          <pre className="b-preview" tabIndex={0} aria-label="완성된 프롬프트" aria-live="polite">
-            {out}
-          </pre>
-          <div className="b-actions">
-            <CopyButton text={out} label="복사하기" className="btn primary" icon earnKind="build" />
-            <Handoff tool={tool} text={out} earnKind="build" />
+          <p className="b-why">{task.why}</p>
+
+          {missing.length > 0 && <p className="b-missing">‘{missing.join("’, ‘")}’을 채우면 [ ] 자리가 완성돼요.</p>}
+
+          <label htmlFor="b-text" className="sr-only">
+            완성된 프롬프트 (직접 고칠 수 있음)
+          </label>
+          <textarea id="b-text" className="b-text" value={output} onChange={(e) => setEdited(e.target.value)} spellCheck={false} />
+          <div className="b-edit-state">
+            {edited !== null ? (
+              <>
+                <span className="tag tool-claude">{stale ? "입력이 바뀌었어요" : "직접 수정함"}</span>
+                <button
+                  type="button"
+                  className="linklike"
+                  onClick={() => {
+                    setEdited(null);
+                    setStale(false);
+                  }}
+                >
+                  {stale ? "새 입력으로 다시 만들기 (수정 내용 버림)" : "원래대로 되돌리기"}
+                </button>
+              </>
+            ) : (
+              <span className="dim small">입력하는 대로 바로 바뀌어요. 결과를 직접 고쳐도 돼요.</span>
+            )}
           </div>
+
+          <div className="b-actions">
+            <CopyButton
+              text={output}
+              label="복사하기"
+              className="btn primary"
+              icon
+              onDone={(ok) => {
+                if (ok) rememberLast();
+              }}
+            />
+            <Handoff tool="chatgpt" text={output} label={task.recommended === "chatgpt" ? "ChatGPT 열기 (추천)" : "ChatGPT 열기"} onDone={(ok) => ok && rememberLast()} />
+            <Handoff tool="claude" text={output} label={task.recommended === "claude" ? "Claude 열기 (추천)" : "Claude 열기"} onDone={(ok) => ok && rememberLast()} />
+          </div>
+          <p className="dim small">‘열기’를 누르면 복사한 뒤 새 탭에서 앱만 열어요. 입력창에 붙여넣기(⌘V / Ctrl+V) 하세요.</p>
+
           <form
-            className="b-save"
+            className="b-preset"
             onSubmit={(e) => {
               e.preventDefault();
-              const nm = name.trim() || `${task.name} ${saved.filter((x) => x.task === task.id).length + 1}`;
-              const item: Saved = { id: crypto.randomUUID(), name: nm, task: task.id, tool, values: v, extra, savedAt: new Date().toISOString() };
-              const ok = writeStored(SAVED_KEY, JSON.stringify([item, ...saved].slice(0, 50)));
-              if (ok) {
-                const grew = earn("save");
-                setSaveMsg(`‘${nm}’ 저장했어요`);
-                petSay("happy", grew ? "템플릿 저장! 저도 쑥 컸어요!" : "내 템플릿에 넣어 뒀어요!", 3000);
-                setName("");
-              } else setSaveMsg("이 브라우저가 저장을 막고 있어요");
-              setTimeout(() => setSaveMsg(null), 3500);
+              const name = presetName.trim() || `${task.name} 설정`;
+              const p: Preset = { id: crypto.randomUUID(), name, task: taskId, tool: cur.tool, format: cur.format, values: savableValues(task, cur.values) };
+              const ok = writeStored(PRESET_KEY, JSON.stringify([p, ...presets].slice(0, 30)));
+              setNote(ok ? `‘${name}’ 저장 — 선택 항목만 저장했어요` : "이 브라우저가 저장을 막고 있어요");
+              setPresetName("");
+              setTimeout(() => setNote(null), 3500);
             }}
           >
-            <label htmlFor="tpl-name" className="sr-only">
-              템플릿 이름
+            <label htmlFor="p-name" className="sr-only">
+              설정 이름
             </label>
-            <input id="tpl-name" className="input" placeholder="내 템플릿 이름 (예: 월말 전표 점검)" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} />
+            <input id="p-name" className="input" placeholder="이 설정에 이름 붙이기 (예: 월말 전표 점검)" value={presetName} maxLength={30} onChange={(e) => setPresetName(e.target.value)} />
             <button className="btn" type="submit">
-              내 템플릿으로 저장
+              설정 저장
             </button>
-            <span className="dim small" aria-live="polite">
-              {saveMsg}
+            <span className="small dim" aria-live="polite">
+              {note}
             </span>
           </form>
         </section>
       </div>
 
-      <section className="b-saved" aria-labelledby="saved-h">
-        <div className="block-head">
-          <h2 id="saved-h">내 템플릿</h2>
-          <span className="badge-local">이 브라우저에만 저장</span>
-        </div>
-        {savedRaw !== undefined && saved.length === 0 ? (
-          <p className="dim">아직 저장한 템플릿이 없어요. 자주 쓰는 조합을 저장해 두면 다음엔 한 번에 불러와요.</p>
-        ) : (
-          <ul className="saved">
-            {saved.map((x) => {
-              const t = TASKS.find((tt) => tt.id === x.task);
+      {presets.length > 0 && (
+        <section className="b-presets" aria-labelledby="pr-h">
+          <h2 id="pr-h" className="b-h">
+            내 설정 <span className="badge-local">이 기기에만 저장 · 자유 입력 제외</span>
+          </h2>
+          <ul>
+            {presets.map((p) => {
+              const t = TASKS.find((x) => x.id === p.task);
               if (!t) return null;
               return (
-                <li key={x.id}>
+                <li key={p.id}>
                   <button
                     type="button"
-                    className="saved-load"
+                    className="preset-load"
                     onClick={() => {
                       setTaskId(t.id);
-                      setValues((all) => ({ ...all, [t.id]: { ...initialValues(t), ...x.values } }));
-                      setTool(x.tool);
-                      setExtra(x.extra);
-                      petSay("happy", `‘${x.name}’ 불러왔어요!`, 2200);
-                      window.scrollTo({ top: 0, behavior: "smooth" });
+                      setByTask((all) => ({ ...all, [t.id]: { values: { ...initialValues(t), ...p.values }, tool: p.tool, format: p.format } }));
+                      setEdited(null);
                     }}
                   >
-                    <b>{x.name}</b>
-                    <span className="dim small">
-                      {t.name} · {x.tool === "claude" ? "Claude" : "ChatGPT"}용 · {x.savedAt.slice(0, 10)}
+                    <b>{p.name}</b>
+                    <span>
+                      {t.name} · {p.tool === "claude" ? "Claude" : "ChatGPT"}
                     </span>
                   </button>
                   <button
                     type="button"
                     className="linklike"
+                    aria-label={`${p.name} 삭제`}
                     onClick={() => {
-                      if (confirm(`‘${x.name}’ 템플릿을 지울까요? 되돌릴 수 없어요.`)) writeStored(SAVED_KEY, JSON.stringify(saved.filter((y) => y.id !== x.id)));
+                      if (confirm(`‘${p.name}’ 설정을 지울까요?`)) writeStored(PRESET_KEY, JSON.stringify(presets.filter((x) => x.id !== p.id)));
                     }}
                   >
                     삭제
@@ -225,8 +311,8 @@ export function Builder() {
               );
             })}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
     </div>
   );
 }

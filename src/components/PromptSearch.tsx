@@ -5,6 +5,9 @@ import { PROMPTS, type PromptGroup } from "@/lib/prompts";
 import { CopyBlock } from "./CopyBlock";
 import { Icon } from "./Icon";
 import { petSay } from "./pet-bus";
+import { parseJSON, useStoredRaw, writeStored } from "./useStored";
+
+const FAV_KEY = "pfi_fav_prompts";
 
 const GROUPS: PromptGroup[] = ["BEST 6", "심화 예제", "정기 알림", "개인 설정", "Notion 기록"];
 
@@ -17,6 +20,8 @@ export function PromptSearch({ initialQ = "", initialG = "" }: { initialQ?: stri
   const [g, setG] = useState<PromptGroup | "all">(GROUPS.includes(initialG as PromptGroup) ? (initialG as PromptGroup) : "all");
   const [open, setOpen] = useState<string | null>(null);
   const typed = useRef(false);
+  const favRaw = useStoredRaw(FAV_KEY);
+  const favs = useMemo(() => parseJSON<string[]>(favRaw, []), [favRaw]);
 
   const list = useMemo(() => {
     const words = q.trim().split(/\s+/).filter(Boolean).map(norm);
@@ -53,7 +58,6 @@ export function PromptSearch({ initialQ = "", initialG = "" }: { initialQ?: stri
             onChange={(e) => {
               typed.current = true;
               setQ(e.target.value);
-              if (e.target.value.trim()) petSay("think", "찾는 중…", 900);
             }}
           />
         </label>
@@ -89,6 +93,19 @@ export function PromptSearch({ initialQ = "", initialG = "" }: { initialQ?: stri
                     <span className={`tag tool-${p.tool}`}>{p.tool === "claude" ? "Claude" : "ChatGPT"}</span>
                   </span>
                   <Icon name="chevron" className="pitem-chev" />
+                </button>
+                <button
+                  type="button"
+                  className={favs.includes(p.id) ? "star on" : "star"}
+                  aria-pressed={favs.includes(p.id)}
+                  aria-label={favs.includes(p.id) ? `${p.title} 즐겨찾기 해제` : `${p.title} 즐겨찾기`}
+                  onClick={() => {
+                    const on = favs.includes(p.id);
+                    writeStored(FAV_KEY, JSON.stringify(on ? favs.filter((x) => x !== p.id) : [...favs, p.id]));
+                    if (!on) petSay("happy", "내 지식에 담아 뒀어요!", 1800);
+                  }}
+                >
+                  {favs.includes(p.id) ? "★" : "☆"}
                 </button>
                 {isOpen && (
                   <div className="pitem-body">

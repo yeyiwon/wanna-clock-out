@@ -4,6 +4,7 @@
 import "server-only";
 import { addDays, addMonths, daysBetween, fmtShort, isBusinessDay, prevBusinessDay, todayKST } from "./calendar";
 import { ECOS_SERIES, SourceError, fetchEcos, fetchFredDGS10 } from "./live/fetchers";
+import { NEWS_FEEDS, fetchFeed, type FeedId, type NewsItem } from "./live/news";
 import { INDICATORS, SOURCES, findIndicator } from "./registry";
 import type { Indicator, Issue, Observation, Period, RunStatus, SourceId } from "./types";
 
@@ -25,7 +26,15 @@ export interface SourceState {
   message: string;
 }
 
+export interface NewsState {
+  items: NewsItem[];
+  fetchedAt: string | null;
+  attemptedAt: string;
+  error: string | null;
+}
+
 interface Dataset {
+  news: Partial<Record<FeedId, NewsState>>;
   series: Record<string, Observation[]>;
   meta: Record<string, SeriesMeta>;
   issues: Issue[];
@@ -33,7 +42,7 @@ interface Dataset {
   today: string;
 }
 
-let current: Dataset = { series: {}, meta: {}, issues: [], loadedAt: 0, today: todayKST() };
+let current: Dataset = { news: {}, series: {}, meta: {}, issues: [], loadedAt: 0, today: todayKST() };
 let inflight: Promise<void> | null = null;
 
 async function collect(): Promise<void> {
@@ -44,7 +53,15 @@ async function collect(): Promise<void> {
     ...Object.keys(ECOS_SERIES).map((id) => [id, () => fetchEcos(id, start, today)] as [string, () => Promise<Observation[]>]),
     ["ust10", () => fetchFredDGS10(start)],
   ];
-  const results = await Promise.allSettled(jobs.map(([, fn]) => fn()));
+  const feedIds = Object.keys(NEWS_FEEDS) as FeedId[];
+  const [results, feeds] = await Promise.all([Promise.allSettled(jobs.map(([, fn]) => fn())), Promise.allSettled(feedIds.map((f) => fetchFeed(f)))]);
+  const news = { ...current.news };
+  feeds.forEach((r, i) => {
+    const f = feedIds[i];
+    if (r.status === "fulfilled") news[f] = { items: r.value, fetchedAt: attemptedAt, attemptedAt, error: null };
+    // 실패하면 직전 수집분은 남기되 실패 사실을 함께 보관
+    else news[f] = { items: current.news[f]?.items ?? [], fetchedAt: current.news[f]?.fetchedAt ?? null, attemptedAt, error: r.reason instanceof SourceError ? r.reason.message : String(r.reason) };
+  });
   const series = { ...current.series };
   const meta = { ...current.meta };
   results.forEach((r, i) => {
@@ -58,7 +75,7 @@ async function collect(): Promise<void> {
       meta[id] = { fetchedAt: current.meta[id]?.fetchedAt ?? null, error: e instanceof SourceError ? e.message : String(e), attemptedAt };
     }
   });
-  current = { series, meta, issues: [], loadedAt: Date.now(), today };
+  current = { news, series, meta, issues: [], loadedAt: Date.now(), today };
 }
 
 /** 각 화면이 그리기 전에 호출. 캐시가 30분 이내면 그대로 쓴다 */
@@ -260,4 +277,8 @@ export function importanceOfRatio(r: number): 0 | 1 | 2 | 3 {
   if (r >= 1.3) return 2;
   if (r >= 1) return 1;
   return 0;
+}
+
+export function newsOf(id: FeedId): NewsState | null {
+  return current.news[id] ?? null;
 }

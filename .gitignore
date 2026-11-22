@@ -42,3 +42,4 @@ next-env.d.ts
 !.env.example
 .claude/
 배포_로그인_비밀번호.txt
+.playwright-mcp/

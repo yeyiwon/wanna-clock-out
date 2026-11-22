@@ -1,7 +1,7 @@
 import { StepList } from "@/components/StepList";
 import { CHATGPT_SETUP, CLAUDE_SETUP, SNAPSHOT_NOTE } from "@/lib/guide";
 
-export const metadata = { title: "시작 설정 · AI 업무 수첩" };
+export const metadata = { title: "시작 설정 · 퇴근하자" };
 
 export default function SetupPage() {
   return (

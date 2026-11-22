@@ -1,7 +1,7 @@
 import { Masthead } from "@/components/Masthead";
-import { Pet } from "@/components/Pet";
 import { NOTION_PAGES } from "@/lib/prompts";
 import { SNAPSHOT_NOTE } from "@/lib/guide";
+import { Pet } from "@/components/Pet";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -15,7 +15,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </main>
       <footer className="wrap site-foot">
         <p>
-          내용의 원본은 Notion입니다 ({SNAPSHOT_NOTE}, 자동 동기화는 설정 필요).{" "}
+          {SNAPSHOT_NOTE}.{" "}
           <a href={NOTION_PAGES.main} target="_blank" rel="noreferrer">
             Notion 원문 보기
           </a>

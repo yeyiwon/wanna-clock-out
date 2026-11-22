@@ -1,7 +1,7 @@
 import { PromptSearch } from "@/components/PromptSearch";
 import { SNAPSHOT_NOTE } from "@/lib/guide";
 
-export const metadata = { title: "프롬프트 · AI 업무 수첩" };
+export const metadata = { title: "프롬프트 · 퇴근하자" };
 
 export default async function PromptsPage({ searchParams }: { searchParams: Promise<{ q?: string; g?: string }> }) {
   const { q, g } = await searchParams;

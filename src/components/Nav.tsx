@@ -5,11 +5,12 @@ import { usePathname } from "next/navigation";
 import { petSay } from "./pet-bus";
 
 export const NAV_ITEMS = [
-  { href: "/", label: "홈", tip: "오늘 할 일을 한눈에 봐요.", match: ["/"] },
-  { href: "/builder", label: "프롬프트 제조기", tip: "작업을 고르고 빈칸만 채우면 프롬프트가 완성돼요.", match: ["/builder"] },
-  { href: "/dragon", label: "드래곤 둥지", tip: "저를 쓰다듬고 간식을 줄 수 있는 곳이에요!", match: ["/dragon"] },
-  { href: "/guide", label: "가이드", tip: "Notion 매뉴얼: 시작 설정, 프롬프트, 자동화.", match: ["/guide", "/setup", "/prompts", "/automation"] },
-  { href: "/briefing", label: "경제 한눈에", tip: "공식 통계로 환율·금리·지수를 봐요.", match: ["/briefing"] },
+  { href: "/", label: "홈", tip: "오늘 할 일부터 봐요.", match: ["/"] },
+  { href: "/builder", label: "프롬프트 제조기", tip: "작업을 고르고 빈칸만 채우면 완성돼요.", match: ["/builder"] },
+  { href: "/setup", label: "AI 설정", tip: "ChatGPT·Claude 개인 지침을 복사해요.", match: ["/setup"] },
+  { href: "/guide", label: "가이드", tip: "Notion 매뉴얼 검색·열람.", match: ["/guide", "/prompts", "/automation"] },
+  { href: "/notes", label: "내 지식", tip: "즐겨찾기·검증된 방법·메모.", match: ["/notes"] },
+  { href: "/briefing", label: "경제", tip: "공식 통계와 경제 소식을 봐요.", match: ["/briefing"] },
 ];
 
 export function Nav() {

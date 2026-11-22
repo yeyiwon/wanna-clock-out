@@ -1,17 +1,17 @@
+import { Buddy } from "@/components/Buddy";
 import { authConfigured } from "@/lib/auth";
-import { Dragon } from "@/components/Dragon";
 import { LoginForm } from "./LoginForm";
 
-export const metadata = { title: "로그인 · AI 업무 수첩" };
+export const metadata = { title: "로그인 · 퇴근하자" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;
   return (
     <main className="login wrap">
       <div className="login-box">
-        <Dragon mood="wave" size={110} title="인사하는 아기 드래곤" />
-        <h1>AI 업무 수첩</h1>
-        <p className="lede">회계·재무 일에 바로 쓰는 AI 활용 가이드예요. 받은 비밀번호로 들어와 주세요.</p>
+        <Buddy size={112} className="login-buddy" />
+        <h1>퇴근하자</h1>
+        <p className="lede">빈칸만 채우면 프롬프트가 완성돼요. 받은 비밀번호로 들어와 주세요.</p>
         {authConfigured() ? (
           <LoginForm next={next ?? "/"} />
         ) : (

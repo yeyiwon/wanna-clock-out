@@ -3,7 +3,7 @@ import { Icon } from "@/components/Icon";
 import { HABITS, SNAPSHOT_NOTE, THREE_TOOLS, WANT_TO } from "@/lib/guide";
 import { NOTION_PAGES } from "@/lib/prompts";
 
-export const metadata = { title: "가이드 · AI 업무 수첩" };
+export const metadata = { title: "가이드 · 퇴근하자" };
 
 const SECTIONS = [
   { href: "/setup", title: "시작 설정", body: "ChatGPT·Claude 개인 설정 지침 복사" },

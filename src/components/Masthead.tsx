@@ -1,16 +1,16 @@
 import Link from "next/link";
 import { logout } from "@/app/login/actions";
-import { Dragon } from "./Dragon";
 import { Nav } from "./Nav";
+import { Buddy } from "./Buddy";
 
 export function Masthead() {
   return (
     <header className="topbar">
       <div className="topbar-row">
-        <Link href="/" className="wordmark" aria-label="조간 대사표 홈">
-          <Dragon size={30} />
+        <Link href="/" className="wordmark" aria-label="퇴근하자 홈">
+          <Buddy size={30} />
           <span>
-            조간 대사표 <span className="wordmark-sub">AI 업무 수첩</span>
+            퇴근하자 <span className="wordmark-sub">프롬프트 제조기</span>
           </span>
         </Link>
         <Nav />

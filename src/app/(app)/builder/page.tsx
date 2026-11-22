@@ -1,15 +1,16 @@
 import { Builder } from "@/components/Builder";
 
-export const metadata = { title: "프롬프트 제조기 · AI 업무 수첩" };
+export const metadata = { title: "프롬프트 제조기 · 퇴근하자" };
 
-export default function BuilderPage() {
+export default async function BuilderPage({ searchParams }: { searchParams: Promise<{ task?: string; preset?: string }> }) {
+  const { task, preset } = await searchParams;
   return (
     <>
       <header className="page-title">
         <h1>프롬프트 제조기</h1>
-        <p>작업을 고르고 빈칸만 채우면 ChatGPT·Claude에 바로 붙여넣을 프롬프트가 완성돼요. AI를 부르지 않고 이 화면에서 바로 조립해요.</p>
+        <p>작업을 고르고 빈칸 몇 개만 채우면, Notion에 정리해 둔 기본 프롬프트에 그대로 들어가 완성돼요.</p>
       </header>
-      <Builder />
+      <Builder initialTask={task} initialPreset={preset} />
     </>
   );
 }

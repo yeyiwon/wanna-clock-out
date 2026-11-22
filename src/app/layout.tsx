@@ -2,15 +2,14 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "조간 대사표 — AI 업무 수첩",
-  description: "Notion에 정리한 회계·재무 AI 활용 가이드를 바로 복사해 쓰는 개인 포털",
+  title: "퇴근하자",
+  description: "빈칸만 채우면 완성되는 회계·재무 프롬프트, 오늘 할 일, 경제 한눈에",
   robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f9fb" },
-    { media: "(prefers-color-scheme: dark)", color: "#15191f" },
+    { color: "#13112a" },
   ],
 };
 

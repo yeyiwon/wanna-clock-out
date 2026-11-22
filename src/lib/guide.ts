@@ -2,7 +2,14 @@
 // (Notion API 자동 동기화는 NOTION_TOKEN 설정 후 가능 — 현재 미연결)
 import { NOTION_PAGES } from "./prompts";
 
-export const SNAPSHOT_NOTE = "Notion 원본 2026-11-22 사본";
+export const SNAPSHOT_NOTE = "Notion 원본 사본 · 원본 마지막 수정 2026-11-23 00:42 · 2026-11-23 대조 완료(변경 없음) · 자동 동기화 미연결";
+/** Notion 연결 상태 (자동 동기화 미연결 — 수동 대조 기록) */
+export const NOTION_SYNC = {
+  connected: false,
+  lastEdited: "2026-11-23 00:42", // Notion 원본 마지막 수정 (KST)
+  checkedAt: "2026-11-23", // 웹 사본과 대조한 날
+  note: "자동 동기화 미연결 · 사본과 원본 대조 완료(변경 없음)",
+};
 
 export const START_STEPS = [
   { n: 1, title: "개인 설정 한 번", body: "ChatGPT·Claude가 내 업무를 이해하도록 지침을 복사해 등록합니다.", href: "/setup" },

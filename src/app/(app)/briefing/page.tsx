@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LedgerTable } from "@/components/LedgerTable";
 import { MarketStrip } from "@/components/MarketStrip";
+import { NewsList } from "@/components/NewsList";
 import { Tick } from "@/components/Tick";
 import { fmtDate, fmtKST } from "@/lib/calendar";
 import { allIndicators, compare, ensureData, refDate, sourceState, topMoves } from "@/lib/data";
@@ -9,7 +10,7 @@ import { SOURCES } from "@/lib/registry";
 import { toStrip } from "@/lib/strip";
 import { PERIOD_LABEL, type Period, type SourceId } from "@/lib/types";
 
-export const metadata = { title: "경제 한눈에 · AI 업무 수첩" };
+export const metadata = { title: "경제 · 퇴근하자" };
 
 const STRIP = ["usdkrw", "jpykrw", "eurkrw", "ktb3", "ktb10", "cd91", "ust10", "kospi", "kosdaq"];
 
@@ -28,8 +29,8 @@ export default async function BriefingPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <header className="page-title">
-        <h1>경제 한눈에</h1>
-        <p>한국은행·FRED 공식 통계의 일별 확정치예요. 실시간 시세가 아니며, 받지 못한 값은 숫자 대신 ‘확인 불가’로 표시해요.</p>
+        <h1>경제</h1>
+        <p>한국은행·FRED 공식 통계(일별 확정치)와 한국은행·연합뉴스 RSS 소식이에요. 실시간 시세가 아니며, 받지 못한 값은 숫자 대신 ‘확인 불가’로 표시해요.</p>
         <p className="source-note">오늘 {fmtDate(view)} (한국시간) · 화면을 열 때 수집해 30분간 보관</p>
       </header>
 
@@ -43,6 +44,15 @@ export default async function BriefingPage({ searchParams }: { searchParams: Pro
       ))}
 
       <MarketStrip cells={strip} />
+
+      <section className="block" aria-labelledby="news-h">
+        <h2 id="news-h">경제 소식</h2>
+        <div className="news-grid">
+          <NewsList feed="bok" limit={8} />
+          <NewsList feed="yna" limit={8} />
+          <NewsList feed="ynaMarket" limit={8} />
+        </div>
+      </section>
 
       <section className="block" aria-labelledby="mv-h">
         <h2 id="mv-h">직전 거래일 대비 크게 움직인 것</h2>

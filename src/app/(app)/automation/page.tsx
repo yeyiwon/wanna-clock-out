@@ -3,7 +3,7 @@ import { Icon } from "@/components/Icon";
 import { ALERT_SETUP_ORDER, BEFORE_AUTOMATION, RECOMMENDED_TOOLS, SNAPSHOT_NOTE } from "@/lib/guide";
 import { PROMPTS } from "@/lib/prompts";
 
-export const metadata = { title: "자동화 가이드 · AI 업무 수첩" };
+export const metadata = { title: "자동화 가이드 · 퇴근하자" };
 
 const byGroup = (g: string) => PROMPTS.filter((p) => p.group === g);
 const P = (id: string) => PROMPTS.find((p) => p.id === id)!;

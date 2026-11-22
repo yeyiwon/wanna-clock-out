@@ -14,14 +14,14 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  watchlist: ["M00101", "M00505", "M00202"],
+  watchlist: [],
   fields: { fx: true, rates: true, equity: true, disclosure: true, regulation: true, macro: true },
   alerts: { daily08: true, close18: true, weeklyMon: true, monthly1: false },
   importanceMin: 1,
   leadCount: 4,
   compareDefault: "D",
   density: "comfortable",
-  theme: "system",
+  theme: "dark",
 };
 
 export const SETTINGS_COOKIE = "pfi_settings";
@@ -37,7 +37,7 @@ export function parseSettings(raw: string | undefined): Settings {
     if (Array.isArray(v.watchlist)) {
       s.watchlist = v.watchlist
         .map((c: unknown) => String(c).toUpperCase().trim())
-        .filter((c: string) => CODE_RE.test(c))
+        .filter((c: string) => CODE_RE.test(c) && !/^M\d{5}$/.test(c)) // 예전 가상 종목 코드 제거
         .slice(0, 20);
     }
     if (v.fields && typeof v.fields === "object") {

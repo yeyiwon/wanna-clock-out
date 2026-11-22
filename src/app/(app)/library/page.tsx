@@ -1,12 +1,13 @@
 import { PromptLibrary } from "@/components/PromptLibrary";
 import { SavedMethods } from "@/components/SavedMethods";
 import { fmtDate } from "@/lib/calendar";
-import { refDate } from "@/lib/data";
+import { ensureData, refDate } from "@/lib/data";
 import { NOTION_PAGES, NOTION_SNAPSHOT_DATE, PROMPTS } from "@/lib/prompts";
 
 export const metadata = { title: "라이브러리 · 조간 대사표" };
 
-export default function LibraryPage() {
+export default async function LibraryPage() {
+  await ensureData();
   return (
     <>
       <header className="page-title">

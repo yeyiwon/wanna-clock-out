@@ -3,7 +3,7 @@ import { CopyButton } from "@/components/CopyButton";
 import { Downloads } from "@/components/Downloads";
 import { Handoff } from "@/components/Handoff";
 import { VoucherChecker } from "@/components/VoucherChecker";
-import { refDate } from "@/lib/data";
+import { ensureData, refDate } from "@/lib/data";
 import { PROMPTS } from "@/lib/prompts";
 
 export const metadata = { title: "도구함 · 조간 대사표" };
@@ -42,7 +42,8 @@ let
     })
 in 표`;
 
-export default function ToolsPage() {
+export default async function ToolsPage() {
+  await ensureData();
   const ref = refDate();
   return (
     <>

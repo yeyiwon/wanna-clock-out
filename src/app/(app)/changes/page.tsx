@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LedgerTable } from "@/components/LedgerTable";
 import { fmtDate, fmtShort } from "@/lib/calendar";
-import { allIssues, compare, earliestDate, indicatorsFor, issueState, issuesFor, priorDate, refDate, resolveViewDate } from "@/lib/data";
+import { allIssues, compare, earliestDate, ensureData, indicatorsFor, issueState, issuesFor, priorDate, refDate, resolveViewDate } from "@/lib/data";
 import { getSettings } from "@/lib/server-settings";
 import { FIELD_LABEL, ISSUE_STATE_LABEL, PERIOD_LABEL, type Field, type Issue, type IssueState, type Period } from "@/lib/types";
 
@@ -11,6 +11,7 @@ type SP = { p?: string; date?: string; q?: string; field?: string; from?: string
 
 export default async function ChangesPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
+  await ensureData();
   const settings = await getSettings();
   const period: Period = sp.p === "W" || sp.p === "M" || sp.p === "D" ? sp.p : settings.compareDefault;
   const view = resolveViewDate(sp.date);

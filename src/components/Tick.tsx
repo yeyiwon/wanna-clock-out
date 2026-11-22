@@ -1,13 +1,14 @@
 import { STATUS_LABEL, type RunStatus } from "@/lib/types";
+import { Icon, type IconName } from "./Icon";
 
-const GLYPH: Record<RunStatus, string> = { ok: "✓", delayed: "△", failed: "✕", holiday: "‖" };
+const ICON: Record<RunStatus, IconName> = { ok: "check", delayed: "delay", failed: "fail", holiday: "holiday", unavailable: "na" };
 
-/** 감사 틱마크. 기호와 함께 항상 글자로도 상태를 적는다 (색에만 의존하지 않음) */
+/** 수집 상태 표시. 기호와 글자를 함께 써서 색에만 의존하지 않는다 */
 export function Tick({ status, label, hideText }: { status: RunStatus; label?: string; hideText?: boolean }) {
   return (
     <span className={`tick ${status}`} title={STATUS_LABEL[status]}>
-      <b aria-hidden>{GLYPH[status]}</b>
-      {label && <span>{label}</span>}
+      <Icon name={ICON[status]} size={14} />
+      {label && <span className="tick-label">{label}</span>}
       {hideText ? <span className="sr-only">{STATUS_LABEL[status]}</span> : !label && <span>{STATUS_LABEL[status]}</span>}
     </span>
   );

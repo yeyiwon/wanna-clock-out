@@ -104,3 +104,10 @@ export function fmtStamp(iso: string): string {
 export function todayKST(): string {
   return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 }
+
+/** UTC ISO 시각 → 한국시간 'M/D HH:mm' */
+export function fmtKST(iso: string | null): string {
+  if (!iso) return "—";
+  const d = new Date(new Date(iso).getTime() + 9 * 3600 * 1000).toISOString();
+  return `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))} ${d.slice(11, 16)}`;
+}

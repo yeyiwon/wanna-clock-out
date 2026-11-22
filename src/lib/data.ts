@@ -1,72 +1,160 @@
 // 데이터 접근 계층 + 비교 엔진.
-// 지금은 mockDataset() 만 사용한다. 실데이터 연결 시 같은 모양을 돌려주는
-// 수집 저장소(예: 수집 결과 JSON/DB)로 dataset() 만 교체한다.
-import { addDays, addMonths, daysBetween, fmtShort, isBusinessDay, onOrBeforeBusinessDay, prevBusinessDay } from "./calendar";
-import { MOCK_REF_DATE, MOCK_START, mockDataset } from "./mock";
-import { INDICATORS, SOURCES, STOCK_INDICATORS, findIndicator, stockName } from "./registry";
+// 수집(live/fetchers) → 보관(이 모듈의 메모리 캐시, 30분) → 표시(각 화면).
+// 가상 데이터는 쓰지 않는다. 받지 못한 값은 비워 두고 '확인 불가'·'지연'으로 표시한다.
+import "server-only";
+import { addDays, addMonths, daysBetween, fmtShort, isBusinessDay, prevBusinessDay, todayKST } from "./calendar";
+import { ECOS_SERIES, SourceError, fetchEcos, fetchFredDGS10 } from "./live/fetchers";
+import { INDICATORS, SOURCES, findIndicator } from "./registry";
 import type { Settings } from "./settings";
-import type { Indicator, Issue, IssueState, Observation, Period, RunStatus, SourceId, SourceRun } from "./types";
+import type { Indicator, Issue, IssueState, Observation, Period, RunStatus, SourceId } from "./types";
 
-export const DATA_MODE: "mock" | "live" = "mock";
+const TTL_MS = 30 * 60 * 1000;
+const HISTORY_DAYS = 80; // 전월 비교 + 30영업일 추세
 
-function dataset() {
-  return mockDataset();
+export interface SeriesMeta {
+  fetchedAt: string | null; // 마지막으로 성공한 수집 시각 (ISO, UTC)
+  error: string | null; // 이번 수집 실패 사유 (원문)
+  attemptedAt: string;
+}
+
+export interface SourceState {
+  sourceId: SourceId;
+  status: RunStatus;
+  fetchedAt: string | null;
+  attemptedAt: string | null;
+  latestDate: string | null;
+  message: string;
+}
+
+interface Dataset {
+  series: Record<string, Observation[]>;
+  meta: Record<string, SeriesMeta>;
+  issues: Issue[];
+  loadedAt: number;
+  today: string;
+}
+
+let current: Dataset = { series: {}, meta: {}, issues: [], loadedAt: 0, today: todayKST() };
+let inflight: Promise<void> | null = null;
+
+async function collect(): Promise<void> {
+  const today = todayKST();
+  const start = addDays(today, -HISTORY_DAYS);
+  const attemptedAt = new Date().toISOString();
+  const jobs: [string, () => Promise<Observation[]>][] = [
+    ...Object.keys(ECOS_SERIES).map((id) => [id, () => fetchEcos(id, start, today)] as [string, () => Promise<Observation[]>]),
+    ["ust10", () => fetchFredDGS10(start)],
+  ];
+  const results = await Promise.allSettled(jobs.map(([, fn]) => fn()));
+  const series = { ...current.series };
+  const meta = { ...current.meta };
+  results.forEach((r, i) => {
+    const id = jobs[i][0];
+    if (r.status === "fulfilled") {
+      series[id] = r.value;
+      meta[id] = { fetchedAt: attemptedAt, error: null, attemptedAt };
+    } else {
+      const e = r.reason;
+      // 실패하면 직전 정상 수집분은 남겨 두되, 실패 사실과 수집 시각을 함께 보관한다
+      meta[id] = { fetchedAt: current.meta[id]?.fetchedAt ?? null, error: e instanceof SourceError ? e.message : String(e), attemptedAt };
+    }
+  });
+  current = { series, meta, issues: [], loadedAt: Date.now(), today };
+}
+
+/** 각 화면이 그리기 전에 호출. 캐시가 30분 이내면 그대로 쓴다 */
+export async function ensureData(): Promise<void> {
+  if (Date.now() - current.loadedAt < TTL_MS && current.today === todayKST()) return;
+  if (!inflight) inflight = collect().finally(() => (inflight = null));
+  await inflight;
 }
 
 export function refDate(): string {
-  return MOCK_REF_DATE;
+  return current.today;
 }
 
 export function earliestDate(): string {
-  return MOCK_START;
+  return addDays(current.today, -(HISTORY_DAYS - 35));
 }
 
-/** ?date= 파라미터를 검증해 볼 수 있는 날짜로 맞춘다 */
 export function resolveViewDate(param: string | undefined): string {
   const ref = refDate();
   if (!param || !/^\d{4}-\d{2}-\d{2}$/.test(param)) return ref;
   if (param > ref) return ref;
-  if (param < addDays(earliestDate(), 35)) return addDays(earliestDate(), 35);
+  if (param < earliestDate()) return earliestDate();
   return param;
 }
 
 // ── 수집 상태 ────────────────────────────────────────────────
 export interface Availability {
   sourceId: SourceId;
-  run: SourceRun | null;
   status: RunStatus;
-  /** 화면에 표시하는 데이터의 기준일 (실패·지연이면 직전 정상분) */
-  dataDate: string;
-  /** 정상이었다면 받았을 기준일 */
+  display: RunStatus;
+  /** 화면에 표시하는 값의 기준일 */
+  dataDate: string | null;
+  /** 공표 시차를 감안해 이 날짜보다 오래되면 '지연' */
   expectedDate: string;
   stale: boolean;
-  /** 화면 틱마크: 과거 실패라도 재수집으로 메워졌으면 정상으로 본다 */
-  display: RunStatus;
+  fetchedAt: string | null;
+  message: string;
 }
 
-export function runsFor(date: string): SourceRun[] {
-  return dataset().runs.filter((r) => r.date === date);
+/** 한국 시장 데이터: 직전 영업일의 하루 전까지는 정상 공표 시차로 본다 */
+function krExpected(view: string) {
+  return prevBusinessDay(prevBusinessDay(view));
 }
-
-export function allRuns(): SourceRun[] {
-  return dataset().runs;
-}
-
-export function availability(sourceId: SourceId, view: string): Availability {
-  const run = dataset().runs.find((r) => r.sourceId === sourceId && r.date === view) ?? null;
-  const expectedDate = isBusinessDay(view) ? prevBusinessDay(view) : onOrBeforeBusinessDay(view);
-  if (!run || run.status === "ok") {
-    return { sourceId, run, status: run?.status ?? "ok", dataDate: expectedDate, expectedDate, stale: false, display: "ok" };
+/** 미국 국채: 미국 평일 기준 3일 전까지는 정상 시차 (미국 공휴일은 반영하지 않음) */
+function usExpected(view: string) {
+  let d = view;
+  let n = 0;
+  while (n < 3) {
+    d = addDays(d, -1);
+    const w = new Date(d + "T00:00:00Z").getUTCDay();
+    if (w !== 0 && w !== 6) n++;
   }
-  if (run.status === "holiday") {
-    return { sourceId, run, status: "holiday", dataDate: onOrBeforeBusinessDay(view), expectedDate, stale: false, display: "holiday" };
+  return d;
+}
+
+export function seriesAvailability(id: string, sourceId: SourceId, view: string): Availability {
+  const src = SOURCES[sourceId];
+  const expectedDate = sourceId === "fred" ? usExpected(view) : krExpected(view);
+  if (src.connection !== "live") {
+    return { sourceId, status: "unavailable", display: "unavailable", dataDate: null, expectedDate, stale: false, fetchedAt: null, message: src.unavailableReason ?? "연결되지 않음" };
   }
-  // 과거 날짜의 일시 실패는 같은 날 재수집되었다고 가정 (메시지에 기록). 기준일 당일은 fallbackDate 사용
-  const dataDate = run.fallbackDate ?? expectedDate;
-  // fallbackDate 가 있으면 오늘 수집이 끝나지 않은 것 (기준일이 같아도 이후 접수분이 빠져 있을 수 있음).
-  // 과거 날짜의 일시 실패는 재수집으로 메워졌다고 기록되어 fallbackDate 가 없다.
-  const stale = run.fallbackDate !== undefined;
-  return { sourceId, run, status: run.status, dataDate, expectedDate, stale, display: stale ? run.status : "ok" };
+  const m = current.meta[id];
+  const obs = lastOnOrBefore(current.series[id] ?? [], view);
+  if (!m || (!obs && m.error)) {
+    return { sourceId, status: "unavailable", display: "unavailable", dataDate: null, expectedDate, stale: false, fetchedAt: null, message: m?.error ?? "아직 수집하지 않음" };
+  }
+  if (!obs) return { sourceId, status: "unavailable", display: "unavailable", dataDate: null, expectedDate, stale: false, fetchedAt: m.fetchedAt, message: "해당 날짜 이전 자료 없음" };
+  const isToday = view === current.today;
+  if (m.error) {
+    // 직전 수집분을 보여주지만 최신이 아님을 표시
+    return { sourceId, status: "failed", display: "failed", dataDate: obs.date, expectedDate, stale: true, fetchedAt: m.fetchedAt, message: m.error };
+  }
+  if (isToday && obs.date < expectedDate) {
+    return { sourceId, status: "delayed", display: "delayed", dataDate: obs.date, expectedDate, stale: true, fetchedAt: m.fetchedAt, message: `최신 값이 ${fmtShort(obs.date)} 기준 — 공표 지연` };
+  }
+  return { sourceId, status: "ok", display: "ok", dataDate: obs.date, expectedDate, stale: false, fetchedAt: m.fetchedAt, message: `${fmtShort(obs.date)} 기준` };
+}
+
+/** 소스 단위 상태 (상단 바·운영 화면용) */
+export function sourceState(sourceId: SourceId): SourceState {
+  const src = SOURCES[sourceId];
+  if (src.connection !== "live") {
+    return { sourceId, status: "unavailable", fetchedAt: null, attemptedAt: null, latestDate: null, message: src.unavailableReason ?? "연결되지 않음" };
+  }
+  const ids = [...INDICATORS.filter((i) => i.sourceId === sourceId).map((i) => i.id)];
+  const avs = ids.map((id) => seriesAvailability(id, sourceId, current.today));
+  const order: RunStatus[] = ["unavailable", "failed", "delayed", "ok"];
+  const worst = order.find((s) => avs.some((a) => a.status === s)) ?? "ok";
+  const metas = ids.map((id) => current.meta[id]).filter(Boolean);
+  const fetchedAt = metas.map((m) => m.fetchedAt).filter(Boolean).sort().at(-1) ?? null;
+  const attemptedAt = metas.map((m) => m.attemptedAt).sort().at(-1) ?? null;
+  const latestDate = avs.map((a) => a.dataDate).filter(Boolean).sort().at(-1) ?? null;
+  const bad = avs.filter((a) => a.status !== "ok");
+  const message = bad.length ? bad.map((a) => a.message).filter((v, i, arr) => arr.indexOf(v) === i).join(" / ") : `${ids.length}개 계열 정상`;
+  return { sourceId, status: worst, fetchedAt, attemptedAt, latestDate, message };
 }
 
 // ── 지표 비교 ────────────────────────────────────────────────
@@ -76,14 +164,13 @@ export interface Comparison {
   prior: Observation | null;
   delta: number | null;
   pct: number | null;
-  /** 중요도 판단용: 변동 / 기준치 */
   ratio: number;
   avail: Availability;
-  extreme: string | null; // 'N일 만의 최고' 등
+  extreme: string | null;
   spark: number[];
 }
 
-function lastOnOrBefore(series: Observation[], date: string): Observation | null {
+export function lastOnOrBefore(series: Observation[], date: string): Observation | null {
   let lo = 0;
   let hi = series.length - 1;
   let ans: Observation | null = null;
@@ -98,24 +185,34 @@ function lastOnOrBefore(series: Observation[], date: string): Observation | null
 }
 
 export function seriesOf(id: string): Observation[] {
-  return dataset().series[id] ?? [];
+  return current.series[id] ?? [];
 }
 
 const PERIOD_SCALE: Record<Period, number> = { D: 1, W: 2.2, M: 4.5 };
 
-export function priorDate(current: string, period: Period): string {
-  if (period === "D") return prevBusinessDay(current);
-  if (period === "W") return addDays(current, -7);
-  return addMonths(current, -1);
+/**
+ * 비교 기준일. 전일은 '직전 관측일'(실제 거래·고시일)을 쓴다 —
+ * 시계열 자체가 휴장일을 건너뛰므로 휴장일 목록이 틀려도 비교는 틀리지 않는다.
+ * 전주·전월은 달력 기준 7일·1개월 전 또는 그 이전의 가장 가까운 관측일.
+ */
+export function priorTarget(currentDate: string, period: Period): string {
+  if (period === "W") return addDays(currentDate, -7);
+  if (period === "M") return addMonths(currentDate, -1);
+  return addDays(currentDate, -1);
+}
+
+export function priorDate(view: string, period: Period): string {
+  if (period === "D") return prevBusinessDay(view);
+  return priorTarget(view, period);
 }
 
 export function compare(ind: Indicator, view: string, period: Period): Comparison {
   const series = seriesOf(ind.id);
-  const avail = availability(ind.sourceId, view);
-  const current = lastOnOrBefore(series, avail.dataDate);
-  const prior = current ? lastOnOrBefore(series, priorDate(current.date, period)) : null;
-  const delta = current && prior ? current.value - prior.value : null;
-  const pct = current && prior && prior.value !== 0 ? (delta! / prior.value) * 100 : null;
+  const avail = seriesAvailability(ind.id, ind.sourceId, view);
+  const cur = avail.dataDate ? lastOnOrBefore(series, avail.dataDate) : null;
+  const prior = cur ? lastOnOrBefore(series, priorTarget(cur.date, period)) : null;
+  const delta = cur && prior ? cur.value - prior.value : null;
+  const pct = cur && prior && prior.value !== 0 ? (delta! / prior.value) * 100 : null;
   let ratio = 0;
   if (delta !== null) {
     const scale = PERIOD_SCALE[period];
@@ -124,40 +221,34 @@ export function compare(ind: Indicator, view: string, period: Period): Compariso
   }
   let extreme: string | null = null;
   let spark: number[] = [];
-  if (current) {
-    const idx = series.indexOf(current);
+  if (cur) {
+    const idx = series.indexOf(cur);
     spark = series.slice(Math.max(0, idx - 29), idx + 1).map((o) => o.value);
     if (delta !== null && delta !== 0 && idx > 5) {
       const up = delta > 0;
       let j = idx - 1;
-      while (j >= 0 && (up ? series[j].value < current.value : series[j].value > current.value)) j--;
-      const span = j < 0 ? null : daysBetween(series[j].date, current.date);
+      while (j >= 0 && (up ? series[j].value < cur.value : series[j].value > cur.value)) j--;
       if (j < 0) extreme = `${fmtShort(series[0].date)} 이후 ${up ? "최고" : "최저"}`;
-      else if (span !== null && span >= 14) {
-        extreme = span >= 56 ? `${Math.round(span / 30)}개월 만의 ${up ? "최고" : "최저"}` : `${Math.round(span / 7)}주 만의 ${up ? "최고" : "최저"}`;
+      else {
+        const span = daysBetween(series[j].date, cur.date);
+        if (span >= 14) extreme = span >= 56 ? `${Math.round(span / 30)}개월 만의 ${up ? "최고" : "최저"}` : `${Math.round(span / 7)}주 만의 ${up ? "최고" : "최저"}`;
       }
     }
   }
-  return { indicator: ind, current, prior, delta, pct, ratio, avail, extreme, spark };
+  return { indicator: ind, current: cur, prior, delta, pct, ratio, avail, extreme, spark };
 }
 
 export function indicatorsFor(settings: Settings): Indicator[] {
-  const base = INDICATORS.filter((i) => settings.fields[i.field]);
-  const stocks = settings.fields.equity ? STOCK_INDICATORS.filter((s) => settings.watchlist.includes(s.stockCode!)) : [];
-  return [...base, ...stocks];
+  return INDICATORS.filter((i) => settings.fields[i.field]);
 }
 
-/** 관심 종목 중 가상 데이터에 없는 코드 (실데이터 연결 전에는 표시 불가) */
+/** 관심 종목은 시세 소스(KRX) 연결 전이라 모두 확인 불가 */
 export function unknownWatch(settings: Settings): string[] {
-  return settings.watchlist.filter((c) => !stockName(c));
+  return settings.fields.equity ? settings.watchlist : [];
 }
 
-// ── 이슈 상태 ────────────────────────────────────────────────
+// ── 이슈 (공시·제도) — 공식 출처 연결 전에는 비어 있다 ─────────
 export function issueVisible(issue: Issue, view: string): boolean {
-  if (issue.field === "disclosure") {
-    const a = availability("dart", view);
-    return issue.firstSeen <= a.dataDate;
-  }
   return issue.firstSeen <= view;
 }
 
@@ -168,20 +259,14 @@ export function issueState(issue: Issue, view: string, windowStart: string): Iss
 }
 
 export function allIssues(): Issue[] {
-  return dataset().issues;
-}
-
-function issueAllowed(issue: Issue, settings: Settings): boolean {
-  if (!settings.fields[issue.field]) return false;
-  if (issue.stockCode && !settings.watchlist.includes(issue.stockCode)) return false;
-  return true;
+  return current.issues;
 }
 
 export function issuesFor(settings: Settings, view: string): Issue[] {
-  return allIssues().filter((i) => issueVisible(i, view) && issueAllowed(i, settings));
+  return allIssues().filter((i) => issueVisible(i, view) && settings.fields[i.field]);
 }
 
-// ── 오늘의 브리핑: 중요한 변화 3~5개 ──────────────────────────
+// ── 오늘의 브리핑 ───────────────────────────────────────────
 export type LeadItem =
   | { kind: "indicator"; score: number; importance: 1 | 2 | 3; cmp: Comparison }
   | { kind: "issue"; score: number; importance: 1 | 2 | 3; issue: Issue; state: IssueState; latest: string };
@@ -198,42 +283,24 @@ export function buildLead(settings: Settings, view: string): { items: LeadItem[]
   const items: LeadItem[] = [];
   for (const ind of indicatorsFor(settings)) {
     const cmp = compare(ind, view, "D");
-    // 수집 실패로 과거 값을 보여주는 지표는 '오늘의 변화'로 올리지 않는다
+    // 최신이 아닌 값(실패·지연)은 '오늘의 변화'로 올리지 않는다
     if (cmp.avail.stale || !cmp.current) continue;
     const imp = importanceOfRatio(cmp.ratio);
     if (imp === 0) continue;
-    // 몇 주 만의 최고·최저는 추세 전환 신호라 가산점
     items.push({ kind: "indicator", score: imp + Math.min(cmp.ratio, 4) / 10 + (cmp.extreme ? 0.3 : 0), importance: imp, cmp });
   }
   for (const issue of issuesFor(settings, view)) {
     const latestUpdate = issue.updates.filter((u) => u.date <= view).at(-1);
     if (!latestUpdate || latestUpdate.date < since) continue;
     const state = issueState(issue, view, since);
-    if (state === "closed" && issue.closedAt! < since) continue;
-    items.push({
-      kind: "issue",
-      score: issue.importance + (state === "new" ? 0.5 : 0.2),
-      importance: issue.importance,
-      issue,
-      state,
-      latest: latestUpdate.note,
-    });
+    items.push({ kind: "issue", score: issue.importance + (state === "new" ? 0.5 : 0.2), importance: issue.importance, issue, state, latest: latestUpdate.note });
   }
-  // 같은 종목의 공시와 주가 변동은 공시 하나로 합친다 (공시 요약에 등락이 들어 있음)
-  const disclosed = new Set(items.flatMap((i) => (i.kind === "issue" && i.issue.stockCode ? [i.issue.stockCode] : [])));
-  const filtered = items
-    .filter((i) => !(i.kind === "indicator" && i.cmp.indicator.stockCode && disclosed.has(i.cmp.indicator.stockCode)))
-    .filter((i) => i.importance >= settings.importanceMin)
-    .sort((a, b) => b.score - a.score);
-  // 아침 브리핑에는 시장 지표 변화를 최소 1건 둔다 (이슈만으로 채워지지 않게)
-  const top = filtered.slice(0, settings.leadCount);
-  const bestIndicator = filtered.find((i) => i.kind === "indicator");
-  if (bestIndicator && !top.includes(bestIndicator) && top.length === settings.leadCount) top[top.length - 1] = bestIndicator;
-  return { items: top, considered: filtered.length, since };
+  const filtered = items.filter((i) => i.importance >= settings.importanceMin).sort((a, b) => b.score - a.score);
+  return { items: filtered.slice(0, settings.leadCount), considered: filtered.length, since };
 }
 
-export function sourceOf(id: SourceId) {
-  return SOURCES[id];
+export function isTradingDay(d: string) {
+  return isBusinessDay(d);
 }
 
 export { findIndicator };

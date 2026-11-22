@@ -5,7 +5,7 @@ import type { Settings } from "@/lib/settings";
 import { FIELD_LABEL, PERIOD_LABEL, type Field, type Period } from "@/lib/types";
 import { saveSettings, type SaveState } from "./actions";
 
-export function SettingsForm({ s, stocks }: { s: Settings; stocks: { code: string; name: string }[] }) {
+export function SettingsForm({ s }: { s: Settings }) {
   const [state, action, pending] = useActionState<SaveState, FormData>(saveSettings, { saved: null, error: null });
   // 오류로 돌아온 경우 제출값을, 아니면 저장된 설정을 기본값으로 쓴다
   const v = state.values;
@@ -19,7 +19,7 @@ export function SettingsForm({ s, stocks }: { s: Settings; stocks: { code: strin
           <label htmlFor="watch">종목코드 (쉼표 또는 줄바꿈으로 구분, 최대 20개)</label>
           <textarea id="watch" name="watchlist" className="input" rows={2} defaultValue={str("watchlist", s.watchlist.join(", "))} />
           <p className="meta">
-            가상 종목(시세 표시됨): {stocks.map((x) => `${x.name} ${x.code}`).join(" · ")}. 실제 6자리 종목코드도 저장되지만, 실데이터 연결 전에는 시세가 표시되지 않습니다.
+            6자리 종목코드 (예: 005930). 저장은 되지만 거래소 시세 연결 전이라 시세는 &lsquo;확인 불가&rsquo;로 표시되고, ChatGPT 예약 문장에 들어갑니다.
           </p>
         </div>
       </fieldset>
@@ -76,9 +76,9 @@ export function SettingsForm({ s, stocks }: { s: Settings; stocks: { code: strin
           <div className="field">
             <label htmlFor="th">화면 밝기</label>
             <select id="th" name="theme" className="input" defaultValue={str("theme", s.theme)}>
+              <option value="dark">새벽 (어둡게, 기본)</option>
+              <option value="light">주간 (밝게)</option>
               <option value="system">기기 설정 따름</option>
-              <option value="light">밝게 (종이)</option>
-              <option value="dark">어둡게 (야간)</option>
             </select>
           </div>
         </div>

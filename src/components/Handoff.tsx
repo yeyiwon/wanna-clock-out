@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { TOOL_INFO, type Tool } from "@/lib/prompts";
 import { copyText } from "./copy";
+import { Icon } from "./Icon";
 import { logUsage } from "./usage";
 
 // API를 쓰지 않고 사용자가 이미 쓰는 Claude·ChatGPT 앱으로 넘긴다.
@@ -17,7 +18,7 @@ export function Handoff({ tool, text, id, compact }: { tool: Tool; text: string;
     <span className="handoff">
       <button
         type="button"
-        className={compact ? "btn quiet" : "btn"}
+        className={compact ? "btn ghost" : "btn"}
         onClick={async () => {
           // 팝업 차단을 피하려고 클릭 직후 창을 먼저 연다
           const url = text.length <= PREFILL_LIMIT ? info.prefill(text) : info.url;
@@ -32,7 +33,7 @@ export function Handoff({ tool, text, id, compact }: { tool: Tool; text: string;
           setTimeout(() => setMsg(null), 5000);
         }}
       >
-        {info.name}로 이어서 ↗
+        {info.name}로 이어서 <Icon name="external" size={14} />
       </button>
       <span className="meta handoff-msg" aria-live="polite">
         {msg}

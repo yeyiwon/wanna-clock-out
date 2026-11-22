@@ -13,16 +13,17 @@ export const FIELD_LABEL: Record<Field, string> = {
 };
 
 /** 감사 틱마크에서 가져온 수집 상태. 화면 전체에서 이 네 단어만 쓴다. */
-export type RunStatus = "ok" | "delayed" | "failed" | "holiday";
+export type RunStatus = "ok" | "delayed" | "failed" | "holiday" | "unavailable";
 
 export const STATUS_LABEL: Record<RunStatus, string> = {
   ok: "정상",
   delayed: "지연",
   failed: "실패",
   holiday: "휴장",
+  unavailable: "확인 불가",
 };
 
-export type SourceId = "ecos" | "koreaexim" | "krx" | "dart" | "fred" | "fsc";
+export type SourceId = "ecos" | "fred" | "krx" | "dart" | "fsc";
 
 export interface Source {
   id: SourceId;
@@ -31,7 +32,11 @@ export interface Source {
   homepage: string; // 공식 홈페이지 (원문 확인용)
   schedule: string; // 예약 수집 시각 (KST)
   publishLag: string; // 원천 데이터의 일반적 공표 시차
-  connection: "mock" | "live";
+  connection: "live" | "unavailable";
+  /** 연결하지 못한 이유와 필요한 것 */
+  unavailableReason?: string;
+  /** 실시간 여부 */
+  freshness: string;
   fields: Field[];
 }
 
@@ -92,6 +97,8 @@ export interface Issue {
   closedAt?: string;
   updates: IssueUpdate[];
   todo: string; // 확인할 일
+  /** 재무 실무에서 왜 중요한지 (한두 문장) */
+  why: string;
   stockCode?: string;
 }
 

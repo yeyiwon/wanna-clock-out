@@ -5,8 +5,7 @@ import "server-only";
 import { addDays, addMonths, daysBetween, fmtShort, isBusinessDay, prevBusinessDay, todayKST } from "./calendar";
 import { ECOS_SERIES, SourceError, fetchEcos, fetchFredDGS10 } from "./live/fetchers";
 import { INDICATORS, SOURCES, findIndicator } from "./registry";
-import type { Settings } from "./settings";
-import type { Indicator, Issue, IssueState, Observation, Period, RunStatus, SourceId } from "./types";
+import type { Indicator, Issue, Observation, Period, RunStatus, SourceId } from "./types";
 
 const TTL_MS = 30 * 60 * 1000;
 const HISTORY_DAYS = 80; // 전월 비교 + 30영업일 추세
@@ -238,65 +237,16 @@ export function compare(ind: Indicator, view: string, period: Period): Compariso
   return { indicator: ind, current: cur, prior, delta, pct, ratio, avail, extreme, spark };
 }
 
-export function indicatorsFor(settings: Settings): Indicator[] {
-  return INDICATORS.filter((i) => settings.fields[i.field]);
+export function allIndicators(): Indicator[] {
+  return INDICATORS;
 }
 
-/** 관심 종목은 시세 소스(KRX) 연결 전이라 모두 확인 불가 */
-export function unknownWatch(settings: Settings): string[] {
-  return settings.fields.equity ? settings.watchlist : [];
-}
-
-// ── 이슈 (공시·제도) — 공식 출처 연결 전에는 비어 있다 ─────────
-export function issueVisible(issue: Issue, view: string): boolean {
-  return issue.firstSeen <= view;
-}
-
-export function issueState(issue: Issue, view: string, windowStart: string): IssueState {
-  if (issue.closedAt && issue.closedAt <= view) return "closed";
-  if (issue.firstSeen >= windowStart) return "new";
-  return "ongoing";
-}
-
-export function allIssues(): Issue[] {
-  return current.issues;
-}
-
-export function issuesFor(settings: Settings, view: string): Issue[] {
-  return allIssues().filter((i) => issueVisible(i, view) && settings.fields[i.field]);
-}
-
-// ── 오늘의 브리핑 ───────────────────────────────────────────
-export type LeadItem =
-  | { kind: "indicator"; score: number; importance: 1 | 2 | 3; cmp: Comparison }
-  | { kind: "issue"; score: number; importance: 1 | 2 | 3; issue: Issue; state: IssueState; latest: string };
-
-export function importanceOfRatio(r: number): 0 | 1 | 2 | 3 {
-  if (r >= 2) return 3;
-  if (r >= 1.3) return 2;
-  if (r >= 1) return 1;
-  return 0;
-}
-
-export function buildLead(settings: Settings, view: string): { items: LeadItem[]; considered: number; since: string } {
-  const since = prevBusinessDay(view);
-  const items: LeadItem[] = [];
-  for (const ind of indicatorsFor(settings)) {
-    const cmp = compare(ind, view, "D");
-    // 최신이 아닌 값(실패·지연)은 '오늘의 변화'로 올리지 않는다
-    if (cmp.avail.stale || !cmp.current) continue;
-    const imp = importanceOfRatio(cmp.ratio);
-    if (imp === 0) continue;
-    items.push({ kind: "indicator", score: imp + Math.min(cmp.ratio, 4) / 10 + (cmp.extreme ? 0.3 : 0), importance: imp, cmp });
-  }
-  for (const issue of issuesFor(settings, view)) {
-    const latestUpdate = issue.updates.filter((u) => u.date <= view).at(-1);
-    if (!latestUpdate || latestUpdate.date < since) continue;
-    const state = issueState(issue, view, since);
-    items.push({ kind: "issue", score: issue.importance + (state === "new" ? 0.5 : 0.2), importance: issue.importance, issue, state, latest: latestUpdate.note });
-  }
-  const filtered = items.filter((i) => i.importance >= settings.importanceMin).sort((a, b) => b.score - a.score);
-  return { items: filtered.slice(0, settings.leadCount), considered: filtered.length, since };
+/** 직전 관측일 대비 변동이 평소 기준치를 넘은 지표 (최신 값만, 큰 순서) */
+export function topMoves(view: string, n = 3): Comparison[] {
+  return INDICATORS.map((i) => compare(i, view, "D"))
+    .filter((c) => c.current && !c.avail.stale && c.ratio >= 1)
+    .sort((a, b) => b.ratio - a.ratio)
+    .slice(0, n);
 }
 
 export function isTradingDay(d: string) {
@@ -304,3 +254,10 @@ export function isTradingDay(d: string) {
 }
 
 export { findIndicator };
+
+export function importanceOfRatio(r: number): 0 | 1 | 2 | 3 {
+  if (r >= 2) return 3;
+  if (r >= 1.3) return 2;
+  if (r >= 1) return 1;
+  return 0;
+}

@@ -1,5 +1,5 @@
 import { fmtKST } from "@/lib/calendar";
-import type { StripCell } from "@/lib/desk";
+import type { StripCell } from "@/lib/strip";
 import { Sparkline } from "./Sparkline";
 import { Tick } from "./Tick";
 

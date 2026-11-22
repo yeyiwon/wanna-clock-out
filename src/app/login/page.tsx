@@ -1,16 +1,17 @@
 import { authConfigured } from "@/lib/auth";
+import { Dragon } from "@/components/Dragon";
 import { LoginForm } from "./LoginForm";
 
-export const metadata = { title: "로그인 · 조간 대사표" };
+export const metadata = { title: "로그인 · AI 업무 수첩" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;
   return (
     <main className="login wrap">
       <div className="login-box">
-        <p className="kicker">개인 전용</p>
-        <h1>조간 대사표</h1>
-        <p className="meta">경제·금융 브리핑과 회계 업무 도구함. 등록된 사용자만 들어올 수 있습니다.</p>
+        <Dragon mood="wave" size={110} title="인사하는 아기 드래곤" />
+        <h1>AI 업무 수첩</h1>
+        <p className="lede">회계·재무 일에 바로 쓰는 AI 활용 가이드예요. 받은 비밀번호로 들어와 주세요.</p>
         {authConfigured() ? (
           <LoginForm next={next ?? "/"} />
         ) : (

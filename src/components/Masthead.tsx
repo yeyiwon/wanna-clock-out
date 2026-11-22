@@ -1,42 +1,19 @@
 import Link from "next/link";
 import { logout } from "@/app/login/actions";
-import { ensureData, refDate, sourceState } from "@/lib/data";
-import { fmtDate } from "@/lib/calendar";
-import { SOURCES } from "@/lib/registry";
-import type { SourceId } from "@/lib/types";
+import { Dragon } from "./Dragon";
 import { Nav } from "./Nav";
-import { Tick } from "./Tick";
 
-const SHORT: Record<SourceId, string> = {
-  ecos: "한국은행",
-  fred: "FRED",
-  krx: "거래소",
-  dart: "DART",
-  fsc: "기관발표",
-};
-
-export async function Masthead() {
-  await ensureData();
-  const ref = refDate();
-  const ids = Object.keys(SOURCES) as SourceId[];
-  const st = ids.map((id) => sourceState(id));
-  const bad = st.filter((s) => s.status !== "ok");
+export function Masthead() {
   return (
     <header className="topbar">
       <div className="topbar-row">
-        <Link href="/" className="wordmark" aria-label="조간 대사표 (임시 이름), 브리핑으로">
-          조간 대사표
+        <Link href="/" className="wordmark" aria-label="조간 대사표 홈">
+          <Dragon size={30} />
+          <span>
+            조간 대사표 <span className="wordmark-sub">AI 업무 수첩</span>
+          </span>
         </Link>
-        <span className="topbar-date num">{fmtDate(ref)}</span>
         <Nav />
-        <Link href="/ops" className="topbar-status" aria-label={`데이터 소스 ${ids.length}개 중 문제 ${bad.length}개. 운영 화면으로`}>
-          {st.map((s) => (
-            <Tick key={s.sourceId} status={s.status} label={SHORT[s.sourceId]} hideText />
-          ))}
-        </Link>
-        <Link href="/ops" className="topbar-status-compact">
-          소스 {ids.length} · 문제 <b className={bad.length ? "warn-text" : undefined}>{bad.length}</b>
-        </Link>
         <form action={logout} className="topbar-logout">
           <button className="linklike" type="submit">
             로그아웃

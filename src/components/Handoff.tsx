@@ -3,15 +3,13 @@
 import { useState } from "react";
 import { TOOL_INFO, type Tool } from "@/lib/prompts";
 import { copyText } from "./copy";
+import { earn, type Earn } from "./dragon-store";
 import { Icon } from "./Icon";
-import { logUsage } from "./usage";
+import { petSay } from "./pet-bus";
 
-// API를 쓰지 않고 사용자가 이미 쓰는 Claude·ChatGPT 앱으로 넘긴다.
-// 1) 프롬프트를 클립보드에 복사 → 2) 새 탭으로 앱을 연다 (짧은 글은 입력창 미리 채움 시도)
-// 미리 채움은 각 서비스가 지원할 때만 동작하므로, 항상 복사본을 함께 준비한다.
-const PREFILL_LIMIT = 1800;
-
-export function Handoff({ tool, text, id, compact }: { tool: Tool; text: string; id: string; compact?: boolean }) {
+// API 없이 이미 쓰는 ChatGPT·Claude 앱으로 넘긴다.
+// 입력 내용을 URL에 싣지 않는다: 클립보드에 복사한 뒤 앱 첫 화면만 새 탭으로 연다.
+export function Handoff({ tool, text, compact, earnKind = "copy" }: { tool: Tool; text: string; id?: string; compact?: boolean; earnKind?: Earn }) {
   const info = TOOL_INFO[tool];
   const [msg, setMsg] = useState<string | null>(null);
   return (
@@ -20,22 +18,24 @@ export function Handoff({ tool, text, id, compact }: { tool: Tool; text: string;
         type="button"
         className={compact ? "btn ghost" : "btn"}
         onClick={async () => {
-          // 팝업 차단을 피하려고 클릭 직후 창을 먼저 연다
-          const url = text.length <= PREFILL_LIMIT ? info.prefill(text) : info.url;
-          // 'noopener' 옵션을 주면 성공해도 null이 반환되어 차단 여부를 알 수 없으므로 직접 끊는다
-          const win = window.open(url, "_blank");
+          // 팝업 차단을 피하려고 클릭 직후 창을 먼저 연다. 'noopener'를 주면 차단 여부를 알 수 없어 직접 끊는다
+          const win = window.open(info.url, "_blank");
           if (win) win.opener = null;
           const copied = await copyText(text);
-          logUsage({ tool, id, at: new Date().toISOString() });
-          if (!copied) setMsg("복사 실패 — 본문을 직접 선택해 복사하세요");
-          else if (!win) setMsg(`복사됨 · 새 창이 차단되어 ${info.name}를 직접 열어 붙여넣으세요`);
-          else setMsg(`복사됨 · ${info.name}에 붙여넣기 (⌘V / Ctrl+V)`);
+          if (!copied) {
+            setMsg("복사 실패 — 글을 직접 선택해 복사하세요");
+            petSay("worry", "복사가 막혔어요. 글을 직접 선택해 주세요.", 4000);
+          } else {
+            const grew = earn(earnKind);
+            setMsg(win ? `복사됨 · ${info.name} 입력창에 붙여넣기 (⌘V / Ctrl+V)` : `복사됨 · 새 창이 막혀 ${info.name}를 직접 열어 주세요`);
+            petSay("happy", grew ? "앗, 저 한 뼘 자랐어요!" : `${info.name}에 붙여넣으면 돼요! 간식 하나 받았어요.`, 3600);
+          }
           setTimeout(() => setMsg(null), 5000);
         }}
       >
         {info.name}로 이어서 <Icon name="external" size={14} />
       </button>
-      <span className="meta handoff-msg" aria-live="polite">
+      <span className="handoff-msg" aria-live="polite">
         {msg}
       </span>
     </span>

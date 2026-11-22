@@ -120,6 +120,38 @@ export const PROMPTS: PromptEntry[] = [
     check: "실제 회사 적용 범위는 법인 형태·업종·규모·적용 시점에 따라 달라지므로 사내 담당자 또는 전문가 검토.",
   },
   {
+    id: "a-daily",
+    title: "매일 오전 8시 — 경제·환율·금리·증시",
+    group: "정기 알림",
+    tool: "chatgpt",
+    page: "alerts",
+    text: "한국시간 매일 오전 8시에 경제·환율·금리·증시 핵심 브리핑을 보내줘.\n새롭고 중요한 이슈 5개 이내로 압축해줘.\n각 항목마다 기준 날짜·시간, 확인된 수치, 원문 출처,\n핵심 변화와 실무적 의미를 한 줄씩 알려줘.\n전날과 같은 내용은 새로운 변화가 없다면 반복하지 마.",
+  },
+  {
+    id: "a-stock",
+    title: "거래일 오후 6시 — 관심 종목·공시",
+    group: "정기 알림",
+    tool: "chatgpt",
+    page: "alerts",
+    text: "국내 증시 거래일 한국시간 오후 6시에 관심 종목\n[종목명 또는 종목코드]의 종가, 등락, 주요 공시와 뉴스를 확인해줘.\n공시 원문과 발표 시각을 우선하고, 확인된 사실과 추정은 구분해줘.\n휴장일은 휴장이라고 알려줘. 매매 판단은 대신하지 마.",
+  },
+  {
+    id: "a-regulator",
+    title: "월요일 오전 8시 30분 — 금융당국·세무기관 발표",
+    group: "정기 알림",
+    tool: "chatgpt",
+    page: "alerts",
+    text: "매주 월요일 한국시간 오전 8시 30분에 지난 7일간\n금융위원회·금융감독원·국세청·한국거래소의 공식 발표 중\n회계·재무 실무에 중요한 변경사항 최대 5개를 정리해줘.\n발표일·시행일·공식 링크·확인할 일만 적고,\n중요한 새 내용이 없으면 '주요 변경 없음'이라고 알려줘.",
+  },
+  {
+    id: "a-monthly-rules",
+    title: "매월 1일 오전 9시 — 회계·세무 제도 변경",
+    group: "정기 알림",
+    tool: "chatgpt",
+    page: "alerts",
+    text: "매월 1일 한국시간 오전 9시에 지난달 공개된 국내 주요\n회계·세무 제도 변경사항을 공식 자료 중심으로 요약해줘.\n확정·시행·예고·검토 중인 사항을 구분하고\n발표일, 시행일, 실무에 미치는 영향, 원문 링크를 표시해줘.",
+  },
+  {
     id: "a-weekly",
     title: "매주 일요일 — 한 주 돌아보기",
     group: "정기 알림",
@@ -184,6 +216,14 @@ export const PROMPTS: PromptEntry[] = [
     text: "내 개인 Notion에 '경제·금융 이슈 라이브러리'를 만들어줘.\n한 이슈당 한 기록으로 날짜, 요일, 분야, 제목, 핵심 요약,\n원문 링크, 확인할 일, 확인 상태를 저장하고\n캘린더·요일별·월별 보기를 구성해줘.\n같은 원문 URL과 발표일인 기록은 중복 생성하지 마.\n먼저 연결과 쓰기 권한을 확인하고,\n생성하지 못하면 가능한 방법만 안내해줘.\n회사 자료와 회사 계정은 절대 연결하지 마.",
   },
   {
+    id: "n-autolog",
+    title: "알림 → Notion 자동 기록 가능 여부 확인",
+    group: "Notion 기록",
+    tool: "chatgpt",
+    page: "alerts",
+    text: "내 ChatGPT 정기 알림 결과를 Notion '경제·금융 이슈 라이브러리'에\n날짜별로 저장하는 자동화를 구성하고 싶어.\n현재 내 계정의 예약 작업이 Notion에 직접 기록할 수 있는지 확인해줘.\n가능하면 예약 생성 → 결과 수집 → 중복 검사 → Notion 기록 →\n저장 성공·실패 확인까지 테스트해줘.\n불가능하면 지원되는 연결 도구와 필요한 설정을 알려주고,\n실제로 자동 저장되는 척하지 마.\n회사 계정·회사 자료는 사용하지 마.",
+  },
+  {
     id: "n-format",
     title: "브리핑을 Notion 기록 형식으로 정리",
     group: "Notion 기록",
@@ -201,7 +241,25 @@ export const PROMPTS: PromptEntry[] = [
   },
 ];
 
-export const TOOL_INFO: Record<Tool, { name: string; url: string; prefill: (q: string) => string }> = {
-  claude: { name: "Claude", url: "https://claude.ai/new", prefill: (q) => `https://claude.ai/new?q=${encodeURIComponent(q)}` },
-  chatgpt: { name: "ChatGPT", url: "https://chatgpt.com/", prefill: (q) => `https://chatgpt.com/?q=${encodeURIComponent(q)}` },
+export const TOOL_INFO: Record<Tool, { name: string; url: string }> = {
+  claude: { name: "Claude", url: "https://claude.ai/new" },
+  chatgpt: { name: "ChatGPT", url: "https://chatgpt.com/" },
 };
+
+/**
+ * 화면 표시용 줄 정리. Notion 원문은 폭에 맞춰 줄을 끊어 두어 휴대폰에서 문장이 중간에 끊긴다.
+ * 문장 중간의 줄바꿈만 이어 붙이고, '역할:' 같은 항목·빈 줄·[ ] 자리표시·번호는 그대로 둔다.
+ * 복사되는 원문은 바꾸지 않는다.
+ */
+export function displayText(text: string): string {
+  const lines = text.split("\n");
+  const out: string[] = [];
+  for (const line of lines) {
+    const prev = out[out.length - 1];
+    const startsItem = line.trim() === "" || /^(\S[^:]{0,14}:|[①-⑩]|\[|-|\d+\.)/.test(line.trim());
+    const prevEnds = prev === undefined || prev.trim() === "" || /[.?!:)\]]$|해줘\.?$|마\.?$/.test(prev.trim());
+    if (prev !== undefined && !startsItem && !prevEnds) out[out.length - 1] = `${prev} ${line.trim()}`;
+    else out.push(line);
+  }
+  return out.join("\n");
+}

@@ -1537,3 +1537,139 @@ main > * {
 .live-rows .num.down {
   color: var(--down);
 }
+
+/* ───────── 성능·플랫폼 일관성 (Windows에서도 같은 느낌) ───────── */
+:root {
+  --sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", "Noto Sans KR", system-ui, sans-serif;
+}
+/* 배경 빛은 고정 레이어 한 장으로 (background-attachment: fixed 는 스크롤마다 화면 전체를 다시 그려 Windows에서 끊김) */
+body {
+  background: var(--bg) !important;
+  background-attachment: scroll !important;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(1000px 560px at 88% -12%, var(--ambient-1), transparent 70%),
+    radial-gradient(800px 600px at -8% 108%, var(--ambient-2), transparent 70%);
+}
+/* 내용 패널의 블러 제거 — 거의 단색 배경 위라 눈에 띄는 차이는 없고 GPU 비용만 크다.
+   블러는 실제로 내용 위에 떠 있는 것(사이드바·하단 탭·주차된 목차·달력)에만 남긴다 */
+.panel,
+.home-side > section,
+.copyblock,
+.pitem,
+.table-scroll,
+.strip,
+.steps3,
+.trio,
+.econ-row,
+.b-result,
+.tile {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+:root {
+  --glass-bg: linear-gradient(180deg, #27292c, #222326);
+}
+:root[data-theme="light"] {
+  --glass-bg: #ffffff;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --glass-bg: #ffffff;
+  }
+}
+/* 스크롤바: Windows의 두꺼운 회색 막대 대신 얇고 둥근 막대 */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text) 22%, transparent) transparent;
+}
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--text) 22%, transparent) padding-box;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+/* 움직이는 요소만 합성 레이어로 */
+.nav-drop,
+.subnav2-drop {
+  will-change: transform;
+}
+
+/* ── 불러오는 동안 뼈대 화면 ── */
+.skel {
+  padding-top: 36px;
+  display: grid;
+  gap: 14px;
+}
+.skel-line,
+.skel-card,
+.skel-lines {
+  border-radius: 14px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--text) 5%, transparent) 0%, color-mix(in srgb, var(--text) 10%, transparent) 40%, color-mix(in srgb, var(--text) 5%, transparent) 80%);
+  background-size: 300% 100%;
+  animation: skel 1.3s ease-in-out infinite;
+}
+.skel-title {
+  width: min(320px, 70%);
+  height: 34px;
+}
+.skel-sub {
+  width: min(520px, 90%);
+  height: 16px;
+}
+.skel-grid {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+.skel-grid.skel-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.skel-card {
+  height: 200px;
+  border-radius: 24px;
+}
+.skel-card.sm {
+  height: 84px;
+  border-radius: 16px;
+}
+.skel-wide {
+  grid-column: 1 / -1;
+  height: 140px;
+}
+.skel-lines {
+  height: 120px;
+  margin-top: 10px;
+}
+@keyframes skel {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skel-line,
+  .skel-card,
+  .skel-lines {
+    animation: none;
+  }
+}

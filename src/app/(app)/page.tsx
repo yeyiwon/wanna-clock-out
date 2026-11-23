@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { Icon } from "@/components/Icon";
 import { NewsList } from "@/components/NewsList";
 import { TodoPanel } from "@/components/TodoPanel";
@@ -16,14 +17,67 @@ const GUIDE = [
   { href: "/automation", title: "자동화 가이드", sub: "정기 알림 · 추천 도구" },
 ];
 
-export default async function Home() {
-  await ensureData();
+/** 시장 카드 — 데이터가 늦어도 홈의 나머지는 먼저 그려지도록 따로 기다린다 */
+async function MarketBody() {
+  const [, live] = await Promise.all([ensureData(), liveSnapshot().catch(() => null)]);
   const view = refDate();
   const econ = ["kospi", "kosdaq", "nasdaq", "sp500"].map((id) => compare(findIndicator(id)!, view, "D"));
-  const live = await liveSnapshot().catch(() => null);
   const daily: DailyFallback[] = econ.map((c) => ({ id: c.indicator.id as DailyFallback["id"], name: c.indicator.short, price: c.current?.value ?? null, change: c.delta, pct: c.pct, date: c.current?.date ?? null }));
   const [usd, ktb] = ["usdkrw", "ktb3"].map((id) => compare(findIndicator(id)!, view, "D"));
   const ktbD = fmtDelta(ktb.indicator, ktb.delta, ktb.pct);
+  return (
+    <>
+          <LiveMarket
+            initial={live}
+            fallback={daily}
+            rowsFallback={[
+              { id: "nq_fut", name: "나스닥100 선물", price: null, change: null, pct: null, date: null },
+              { id: "es_fut", name: "S&P500 선물", price: null, change: null, pct: null, date: null },
+              { id: "usdkrw", name: "원/달러", price: usd.current?.value ?? null, change: usd.delta, pct: usd.pct, date: usd.current?.date ?? null },
+            ]}
+          >
+            <li>
+              <span className="ec-name">{ktb.indicator.short}</span>
+              {ktb.current ? (
+                <>
+                  <span className="num">
+                    {fmtValue(ktb.indicator, ktb.current.value)}
+                    <span className="unit">{unitLabel(ktb.indicator)}</span>
+                  </span>
+                  <span className={`num ${signClass(ktbD.sign)}`}>{ktbD.main}</span>
+                </>
+              ) : (
+                <span className="ec-na">확인 불가</span>
+              )}
+            </li>
+          </LiveMarket>
+          <p className="ec-src">
+            지수·선물·환율: 네이버 금융 공개 시세(비공식) · 국고채: 한국은행{ktb.current ? ` ${fmtShort(ktb.current.date)} 기준` : ""}
+          </p>
+    </>
+  );
+}
+
+async function HomeNews() {
+  await ensureData();
+  return <NewsList feed="yna" limit={5} />;
+}
+
+function MarketSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="시장 정보 불러오는 중">
+      <div className="skel-grid skel-2">
+        <div className="skel-card sm" />
+        <div className="skel-card sm" />
+        <div className="skel-card sm" />
+        <div className="skel-card sm" />
+      </div>
+      <div className="skel-lines" />
+    </div>
+  );
+}
+
+export default function Home() {
   const today = todayKST();
   const [, m, d] = today.split("-").map(Number);
 
@@ -65,33 +119,9 @@ export default async function Home() {
               자세히 <Icon name="arrow" size={13} />
             </Link>
           </h2>
-          <LiveMarket
-            initial={live}
-            fallback={daily}
-            rowsFallback={[
-              { id: "nq_fut", name: "나스닥100 선물", price: null, change: null, pct: null, date: null },
-              { id: "es_fut", name: "S&P500 선물", price: null, change: null, pct: null, date: null },
-              { id: "usdkrw", name: "원/달러", price: usd.current?.value ?? null, change: usd.delta, pct: usd.pct, date: usd.current?.date ?? null },
-            ]}
-          >
-            <li>
-              <span className="ec-name">{ktb.indicator.short}</span>
-              {ktb.current ? (
-                <>
-                  <span className="num">
-                    {fmtValue(ktb.indicator, ktb.current.value)}
-                    <span className="unit">{unitLabel(ktb.indicator)}</span>
-                  </span>
-                  <span className={`num ${signClass(ktbD.sign)}`}>{ktbD.main}</span>
-                </>
-              ) : (
-                <span className="ec-na">확인 불가</span>
-              )}
-            </li>
-          </LiveMarket>
-          <p className="ec-src">
-            지수·선물·환율: 네이버 금융 공개 시세(비공식) · 국고채: 한국은행{ktb.current ? ` ${fmtShort(ktb.current.date)} 기준` : ""}
-          </p>
+          <Suspense fallback={<MarketSkeleton />}>
+            <MarketBody />
+          </Suspense>
         </section>
 
         <section className="b-tasks rise" style={{ "--i": 3 } as React.CSSProperties} aria-labelledby="mk-h">
@@ -112,7 +142,9 @@ export default async function Home() {
         </section>
 
         <section className="panel b-news rise" style={{ "--i": 4 } as React.CSSProperties}>
-          <NewsList feed="yna" limit={5} />
+          <Suspense fallback={<div className="skel-lines" aria-busy="true" aria-label="뉴스 불러오는 중" />}>
+            <HomeNews />
+          </Suspense>
         </section>
 
         <section className="panel b-guide rise" style={{ "--i": 5 } as React.CSSProperties} aria-labelledby="gd-h">

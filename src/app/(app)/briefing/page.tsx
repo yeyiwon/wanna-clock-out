@@ -19,14 +19,14 @@ const STRIP = ["usdkrw", "jpykrw", "eurkrw", "ktb3", "ktb10", "cd91", "ust10"];
 
 export default async function BriefingPage({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const { p } = await searchParams;
-  await ensureData();
+  // 통계와 실시간 시세를 동시에 받는다 (차례로 기다리지 않게)
+  const [, live] = await Promise.all([ensureData(), liveSnapshot().catch(() => null)]);
   const period: Period = p === "W" || p === "M" ? p : "D";
   const view = refDate();
   const inds = allIndicators();
   const strip = toStrip(inds.filter((i) => STRIP.includes(i.id)).map((i) => compare(i, view, "D")));
   const rows = inds.map((i) => compare(i, view, period));
   const moves = topMoves(view, 3);
-  const live = await liveSnapshot().catch(() => null);
   const daily: DailyFallback[] = ["kospi", "kosdaq", "nasdaq", "sp500"].map((id) => {
     const c = compare(findIndicator(id)!, view, "D");
     return { id: id as DailyFallback["id"], name: c.indicator.short, price: c.current?.value ?? null, change: c.delta, pct: c.pct, date: c.current?.date ?? null };

@@ -60,3 +60,19 @@ test("민감정보 경고와 저장 제외", () => {
   const t = TASKS.find((x) => x.id === "automate")!;
   assert.deepEqual(savableValues(t, { steps: "비밀 흐름", freq: "2", mins: "40" }), { freq: "2", mins: "40" });
 });
+
+import { qualityChecks } from "../src/lib/builder.ts";
+
+test("좋은 프롬프트 체크: 완성본은 모두 통과, 빠진 요소는 잡아냄", () => {
+  for (const t of TASKS) {
+    const v = { ...initialValues(t) };
+    for (const s of t.slots) if (s.required && !v[s.key]) v[s.key] = s.kind === "number" ? "2" : "가상 흐름";
+    for (const tool of ["chatgpt", "claude"] as const) {
+      const out = compose({ task: t, values: v, tool, format: "표와 3줄 요약", find });
+      const failed = qualityChecks(out).filter((c) => !c.ok).map((c) => c.label);
+      assert.deepEqual(failed, [], `${t.id}/${tool}: ${failed.join(", ")}`);
+    }
+  }
+  const weak = qualityChecks("엑셀 정리해줘 [작업 순서]");
+  assert.ok(weak.filter((c) => !c.ok).length >= 6);
+});

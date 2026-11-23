@@ -292,8 +292,11 @@ export function compose(opts: {
   const profile = profileLines(tool, find);
   const ctx = (task.context ?? []).map((c) => [c.lead, (values[c.key] ?? "").trim()] as const).filter(([, x]) => x);
   const check = task.checkFrom ? find(task.checkFrom)?.check : undefined;
+  // Notion 'AI 적극 설정' 문장 중 보안 줄을 그대로 가져온다 (모든 작업·모든 AI에 공통)
+  const safety = find("s-proactive")?.text.split("\n").find((l) => l.startsWith("회사 기밀 자료는"));
   const quality = [
     ...(check ? [`검수: ${check}`] : []),
+    ...(safety ? [safety] : []),
     `결과 형식: ${format}`,
     "확인된 사실과 추정을 구분하고, 빠진 정보는 추측하지 말고 먼저 짧게 질문해줘.",
   ];
@@ -328,4 +331,29 @@ export function savableValues(t: Task, v: Values): Values {
   const out: Values = {};
   for (const s of t.slots) if (s.savable && v[s.key] !== undefined) out[s.key] = v[s.key];
   return out;
+}
+
+/**
+ * 좋은 프롬프트 체크: 완성된 글에 실무에 필요한 요소가 실제로 들어 있는지 본다.
+ * (직접 고친 글에도 그대로 적용된다 — 고치다가 중요한 줄을 지우면 표시가 바뀐다)
+ */
+export const QUALITY_RULES: { id: string; label: string; why: string; test: (t: string) => boolean }[] = [
+  { id: "role", label: "역할 지정", why: "AI가 재무 실무자 관점으로 답하게 함", test: (t) => /역할:|너는 .+야/.test(t) },
+  { id: "safe", label: "가상·공개 데이터만", why: "회사 실자료 없이 방법을 익힘", test: (t) => /가상|공개 정보/.test(t) },
+  { id: "secure", label: "회사 자료 금지 규칙", why: "AI가 실제 장부·계좌를 요청하지 않게", test: (t) => /(회사|ERP|계좌|장부)[^\n]*(않|마\.|마$|금지|하지 않기)/m.test(t) },
+  { id: "check", label: "검산·검수 기준", why: "결과가 맞는지 확인할 방법을 함께 받음", test: (t) => /검산|검수|검증/.test(t) },
+  { id: "numbers", label: "숫자 재계산 요구", why: "AI 계산 실수를 Excel로 잡아냄", test: (t) => /계산식|다시 계산/.test(t) },
+  { id: "format", label: "결과 형식 지정", why: "바로 쓸 수 있는 모양으로 받음", test: (t) => /결과 형식|표|순서|요약|목록/.test(t) },
+  { id: "facts", label: "사실·추정 구분", why: "지어낸 내용과 확인된 내용을 구별", test: (t) => /사실과 추정|확정\/예정|추측|확인 필요|확인하지 않은|실행하지 않았/.test(t) },
+  {
+    id: "blanks",
+    label: "빈칸 모두 채움",
+    why: "[ ] 자리표시가 남아 있지 않음",
+    // 섹션 제목([요청] 등 한 줄 전체)은 빈칸이 아니므로 빼고 본다
+    test: (t) => !/\[[^\]\n]{1,30}\]/.test(t.replace(/^\[(내 업무 지침|요청|참고 상황|품질 기준)\]$/gm, "")),
+  },
+];
+
+export function qualityChecks(text: string) {
+  return QUALITY_RULES.map((r) => ({ id: r.id, label: r.label, why: r.why, ok: r.test(text) }));
 }

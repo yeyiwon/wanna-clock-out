@@ -41,12 +41,16 @@
   --ambient-1: rgb(207 227 245 / 0.1);
   --ambient-2: rgb(120 140 160 / 0.12);
   --field-bg: rgb(0 0 0 / 0.22);
+  --bubble-bg: rgb(38 40 44 / 0.92);
+  --clay: inset 1.5px 2px 0 rgb(255 255 255 / 0.1), inset -6px -9px 18px rgb(0 0 0 / 0.28), 0 22px 44px -20px rgb(0 0 0 / 0.75), 0 2px 6px -2px rgb(0 0 0 / 0.4);
+  --clay-sm: inset 1px 1.5px 0 rgb(255 255 255 / 0.1), inset -3px -5px 10px rgb(0 0 0 / 0.25), 0 8px 18px -10px rgb(0 0 0 / 0.6);
+  --clay-press: inset 2px 3px 8px rgb(0 0 0 / 0.35), inset -1px -1px 0 rgb(255 255 255 / 0.06);
 
   --sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
   --r-sm: 10px;
-  --r: 16px;
-  --r-lg: 24px;
+  --r: 18px;
+  --r-lg: 28px;
   --gutter: 18px;
   --maxw: 1180px;
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -89,6 +93,10 @@
   --ambient-1: rgb(255 255 255 / 0.9);
   --ambient-2: rgb(160 195 225 / 0.45);
   --field-bg: rgb(255 255 255 / 0.7);
+  --bubble-bg: rgb(255 255 255 / 0.94);
+  --clay: inset 2px 3px 0 rgb(255 255 255 / 0.95), inset -8px -11px 22px rgb(120 160 200 / 0.18), 0 22px 40px -20px rgb(40 70 110 / 0.32), 0 2px 6px -2px rgb(40 70 110 / 0.12);
+  --clay-sm: inset 1.5px 2px 0 rgb(255 255 255 / 0.95), inset -4px -6px 12px rgb(120 160 200 / 0.16), 0 8px 16px -10px rgb(40 70 110 / 0.3);
+  --clay-press: inset 2px 3px 8px rgb(120 150 190 / 0.3), inset -1px -1px 0 rgb(255 255 255 / 0.8);
   color-scheme: light;
 }
 @media (prefers-color-scheme: light) {
@@ -126,6 +134,10 @@
     --ambient-1: rgb(255 255 255 / 0.9);
     --ambient-2: rgb(160 195 225 / 0.45);
     --field-bg: rgb(255 255 255 / 0.7);
+    --bubble-bg: rgb(255 255 255 / 0.94);
+    --clay: inset 2px 3px 0 rgb(255 255 255 / 0.95), inset -8px -11px 22px rgb(120 160 200 / 0.18), 0 22px 40px -20px rgb(40 70 110 / 0.32), 0 2px 6px -2px rgb(40 70 110 / 0.12);
+    --clay-sm: inset 1.5px 2px 0 rgb(255 255 255 / 0.95), inset -4px -6px 12px rgb(120 160 200 / 0.16), 0 8px 16px -10px rgb(40 70 110 / 0.3);
+    --clay-press: inset 2px 3px 8px rgb(120 150 190 / 0.3), inset -1px -1px 0 rgb(255 255 255 / 0.8);
     color-scheme: light;
   }
 }
@@ -2811,11 +2823,11 @@ textarea.input.soft {
   max-width: min(240px, calc(100vw - 90px));
   padding: 8px 12px;
   border-radius: 14px 14px 4px 14px;
-  background: rgb(24 27 31 / 0.94);
+  background: var(--bubble-bg);
   border: 1px solid var(--line-2);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  color: var(--pearl);
+  color: var(--text);
   font-size: 13px;
   line-height: 1.45;
   box-shadow: var(--shadow-lift);
@@ -2897,6 +2909,240 @@ textarea.input.soft {
   -webkit-backdrop-filter: var(--glass);
   box-shadow: var(--shadow);
   text-align: left;
+}
+
+/* ── 클레이 + 글래스 레이어, 넉넉한 간격 ───────── */
+body {
+  line-height: 1.72;
+}
+.panel,
+.home-side > section,
+.b-result,
+.copyblock,
+.pitem,
+.table-scroll,
+.strip,
+.login-form {
+  box-shadow: var(--clay) !important;
+  border-radius: var(--r-lg) !important;
+}
+.task-pill,
+.chip-btn,
+.chip-link,
+.btn,
+.seg,
+.theme-toggle,
+.todo-check {
+  box-shadow: var(--clay-sm);
+}
+.btn.primary,
+.btn.solid {
+  box-shadow: var(--clay-sm), var(--glow);
+}
+.chip-btn[aria-pressed="true"],
+.task-pill[aria-checked="true"],
+.seg [aria-current="true"],
+.todo-check[aria-checked="true"],
+.btn:active {
+  box-shadow: var(--clay-press) !important;
+}
+.input,
+.search,
+.b-text,
+textarea.input {
+  box-shadow: var(--clay-press);
+  border-radius: 14px;
+}
+.search {
+  border-radius: 999px;
+}
+.pet-bubble {
+  box-shadow: var(--clay-sm);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+/* 간격 */
+.page-title {
+  padding: 48px 0 28px;
+  gap: 10px;
+}
+.block {
+  padding-top: 68px;
+}
+.block > h2,
+.block-head h2 {
+  margin-bottom: 20px;
+}
+.panel {
+  padding: 26px 28px;
+}
+@media (max-width: 599px) {
+  .panel {
+    padding: 20px 18px;
+  }
+}
+.home-top {
+  padding: 36px 0 8px;
+  gap: 12px;
+}
+.home-grid {
+  gap: 28px;
+  margin-top: 24px;
+}
+@media (min-width: 960px) {
+  .home-grid {
+    gap: 36px;
+  }
+}
+.home-side {
+  gap: 24px;
+}
+.home-side > section {
+  padding: 20px 22px;
+}
+.todo {
+  gap: 18px;
+}
+.todo-item {
+  padding: 11px 8px;
+}
+.quick-tasks a {
+  padding: 13px 8px;
+}
+.task-picker {
+  gap: 10px;
+}
+.task-pill {
+  padding: 12px 16px;
+  border-radius: 18px;
+}
+.b-grid {
+  gap: 24px;
+}
+@media (min-width: 1000px) {
+  .b-grid {
+    gap: 36px;
+  }
+}
+.b-input {
+  gap: 24px;
+}
+.b-result {
+  padding: 22px;
+  gap: 14px;
+}
+.fs {
+  gap: 10px;
+}
+.chips {
+  gap: 8px;
+}
+.steplist {
+  gap: 34px;
+}
+.step-body {
+  gap: 12px;
+}
+.copyblock-text {
+  padding: 18px 20px;
+  line-height: 1.8;
+}
+.plist {
+  gap: 12px;
+}
+.pitem-head {
+  padding: 16px 18px;
+}
+.know {
+  gap: 40px;
+}
+.news-grid {
+  gap: 24px;
+}
+.news-list li {
+  padding: 11px 0;
+}
+
+/* 좋은 프롬프트 체크 */
+.qc {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--clay-press);
+}
+.qc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.qc-score {
+  font-variant-numeric: tabular-nums;
+  color: var(--mint-ink);
+}
+.qc ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px 16px;
+}
+@media (min-width: 600px) {
+  .qc ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.qc li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 12.5px;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+.qc li b {
+  flex: none;
+  width: 16px;
+  text-align: center;
+}
+.qc li.ok b {
+  color: var(--ok);
+}
+.qc li.no b {
+  color: var(--delay);
+}
+.qc li span small {
+  display: block;
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+.verify-list {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 14px;
+}
+.verify-list a {
+  color: var(--mint-ink);
+}
+
+/* 홈 상단: 버튼과 검색창 높이를 똑같이 */
+.home-top .btn,
+.home-top .search {
+  height: 46px;
+  min-height: 46px;
+  box-sizing: border-box;
+}
+.home-top .search {
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

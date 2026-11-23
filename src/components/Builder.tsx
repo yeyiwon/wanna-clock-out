@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { OUTPUT_FORMATS, TASKS, compose, initialValues, looksSensitive, missingRequired, savableValues, type Task, type Tool, type Values } from "@/lib/builder";
+import { OUTPUT_FORMATS, TASKS, compose, initialValues, looksSensitive, missingRequired, qualityChecks, savableValues, type Task, type Tool, type Values } from "@/lib/builder";
 import { NOTION_PAGES, PROMPTS } from "@/lib/prompts";
 import { CopyButton } from "./CopyButton";
 import { Handoff } from "./Handoff";
@@ -59,6 +59,8 @@ export function Builder({ initialTask, initialPreset }: { initialTask?: string; 
 
   const generated = useMemo(() => compose({ task, values: cur.values, tool: cur.tool, format: cur.format, find: findPrompt }), [task, cur.values, cur.tool, cur.format]);
   const output = edited ?? generated;
+  const checks = useMemo(() => qualityChecks(output), [output]);
+  const passed = checks.filter((c) => c.ok).length;
   const missing = missingRequired(task, cur.values);
   const freeText = [...task.slots.filter((s) => s.kind === "area" || s.kind === "text").map((s) => cur.values[s.key] ?? ""), ...(task.context ?? []).map((c) => cur.values[c.key] ?? "")].join(" ");
   const warn = looksSensitive(freeText);
@@ -230,6 +232,24 @@ export function Builder({ initialTask, initialPreset }: { initialTask?: string; 
               <span className="dim small">입력하는 대로 바로 바뀌어요. 결과를 직접 고쳐도 돼요.</span>
             )}
           </div>
+
+          <section className="qc" aria-label="좋은 프롬프트 체크">
+            <p className="qc-head">
+              좋은 프롬프트 체크 <span className="qc-score">{passed} / {checks.length}</span>
+            </p>
+            <ul>
+              {checks.map((c) => (
+                <li key={c.id} className={c.ok ? "ok" : "no"}>
+                  <b aria-hidden>{c.ok ? "✓" : "!"}</b>
+                  <span>
+                    {c.label}
+                    <span className="sr-only">{c.ok ? " 들어 있음" : " 빠짐"}</span>
+                    <small>{c.why}</small>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
 
           <div className="b-actions">
             <CopyButton

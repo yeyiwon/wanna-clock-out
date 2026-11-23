@@ -112,7 +112,7 @@ export function Builder({ initialTask, initialPreset }: { initialTask?: string; 
         <section className="b-input" aria-labelledby="b-in">
           <h2 id="b-in" className="b-h">빈칸 채우기</h2>
           <p className="b-privacy">
-            <Icon name="check" size={14} /> 입력은 이 브라우저 안에서만 조립돼요. 실제 회사 이름·거래처·금액·계좌는 넣지 마세요.
+            <Icon name="check" size={14} /> 브라우저 안에서만 조립돼요. 실제 회사명·거래처·금액은 넣지 마세요.
           </p>
 
           {task.slots.map((s) => (

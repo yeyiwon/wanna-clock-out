@@ -5,6 +5,7 @@ export const NOTION_SNAPSHOT_DATE = "2026-11-22";
 
 export const NOTION_PAGES = {
   main: "https://app.notion.com/p/420aaf785efc819b9eedfd39b4f4510a",
+  master: "https://app.notion.com/p/421aaf785efc81db82b8ce711e9d931b",
   deep: "https://app.notion.com/p/420aaf785efc81079713e2bb66393de2",
   best6: "https://app.notion.com/p/420aaf785efc81aa9ee6e0a362f71f29",
   alerts: "https://app.notion.com/p/420aaf785efc814fb135ee4e3f17f1b0",

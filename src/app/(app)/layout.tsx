@@ -4,6 +4,7 @@ import { SNAPSHOT_NOTE } from "@/lib/guide";
 import { ScrollReset } from "@/components/ScrollReset";
 import { PointerGlow } from "@/components/PointerGlow";
 import "../shell.css";
+import "../unslop.css";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (

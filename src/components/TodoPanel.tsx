@@ -98,7 +98,7 @@ export function TodoPanel() {
           <p className="todo-count">
             오늘 <b className="num">{s.doneToday}</b> / <span className="num">{s.total}</span> 완료
           </p>
-          <p className="hint">개인 할 일만 적어 주세요. 회사 업무명·거래처·금액·기밀 일정은 적지 않아요.</p>
+          <p className="hint">이 브라우저에만 저장돼요. 회사 기밀은 적지 마세요.</p>
         </div>
       </div>
 

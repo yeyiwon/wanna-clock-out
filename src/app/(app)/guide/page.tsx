@@ -5,18 +5,13 @@ import { NOTION_PAGES } from "@/lib/prompts";
 
 export const metadata = { title: "가이드 · 퇴근하자" };
 
-const SECTIONS = [
-  { href: "/setup", title: "시작 설정", body: "ChatGPT·Claude 개인 설정 지침 복사" },
-  { href: "/prompts", title: "프롬프트 모음", body: "BEST 6 · 심화 예제 · 정기 알림 검색" },
-  { href: "/automation", title: "자동화 가이드", body: "정기 알림 · Notion 기록 · 추천 도구" },
-];
 
 export default function GuidePage() {
   return (
     <>
       <header className="page-title">
         <h1>Notion 가이드</h1>
-        <p>개인 Notion에 정리한 회계·재무 AI 활용 매뉴얼을 보기 좋게 옮겨 두었어요. 원본은 Notion이에요.</p>
+        <p>Notion 매뉴얼의 요점만 옮겼어요. 문장 전체는 프롬프트 모음에서 찾습니다.</p>
         <p className="source-note">
           {SNAPSHOT_NOTE} ·{" "}
           <a href={NOTION_PAGES.main} target="_blank" rel="noreferrer">
@@ -25,20 +20,6 @@ export default function GuidePage() {
         </p>
       </header>
 
-      <ol className="steps3 wide" aria-label="가이드 구성">
-        {SECTIONS.map((s, i) => (
-          <li key={s.href}>
-            <Link href={s.href}>
-              <span className="step-n">{i + 1}</span>
-              <span className="step-text">
-                <b>{s.title}</b>
-                <span>{s.body}</span>
-              </span>
-              <Icon name="arrow" className="step-go" />
-            </Link>
-          </li>
-        ))}
-      </ol>
 
       <section className="block" aria-labelledby="want-h">
         <h2 id="want-h">하고 싶은 일로 찾기</h2>

@@ -2,7 +2,7 @@
 // (Notion API 자동 동기화는 NOTION_TOKEN 설정 후 가능 — 현재 미연결)
 import { NOTION_PAGES } from "./prompts";
 
-export const SNAPSHOT_NOTE = "Notion 원본 사본 · 2026-11-23 내용 검증·수정 반영 · 자동 동기화 미연결";
+export const SNAPSHOT_NOTE = "Notion 사본 · 2026-11-23 대조 · 자동 동기화 없음";
 /** Notion 연결 상태 (자동 동기화 미연결 — 수동 대조 기록) */
 export const NOTION_SYNC = {
   connected: false,
@@ -20,7 +20,9 @@ export const START_STEPS = [
 export const WANT_TO: { want: string; go: string; href: string }[] = [
   { want: "ChatGPT가 내 업무를 이해하게 설정", go: "ChatGPT 개인 설정", href: "/setup#chatgpt" },
   { want: "Claude로 엑셀 작업 만들기", go: "Claude 개인 설정", href: "/setup#claude" },
+  { want: "업무에 맞는 프롬프트 만들기", go: "프롬프트 제조기", href: "/builder" },
   { want: "전표·결산·리포트 질문 바로 복사", go: "BEST 6 프롬프트", href: "/prompts?g=BEST%206" },
+  { want: "전표·증빙·은행 대사 Excel 받기", go: "자동화", href: "/automation#recon" },
   { want: "경제·주식·공시 정기 알림", go: "알림 템플릿", href: "/automation#alerts" },
   { want: "복잡한 대사·자금흐름·팀장급 분석", go: "심화 예제집", href: "/automation#deep" },
 ];

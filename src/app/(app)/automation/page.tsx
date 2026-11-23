@@ -1,3 +1,4 @@
+import { SubNav } from "@/components/SubNav";
 import { CopyBlock } from "@/components/CopyBlock";
 import { Icon } from "@/components/Icon";
 import { ALERT_SETUP_ORDER, BEFORE_AUTOMATION, RECOMMENDED_TOOLS, SNAPSHOT_NOTE } from "@/lib/guide";
@@ -16,13 +17,7 @@ export default function AutomationPage() {
         <p>처음엔 ① 개인 설정 → ② 템플릿 하나 실행 → ③ 필요하면 자동화, 이 순서만 지키면 돼요.</p>
         <p className="source-note">{SNAPSHOT_NOTE}</p>
       </header>
-      <nav className="subnav" aria-label="자동화 가이드 목차">
-        <a href="#alerts">정기 알림</a>
-        <a href="#notion">Notion 기록</a>
-        <a href="#deep">심화 예제</a>
-        <a href="#tools">추천 도구</a>
-        <a href="#check">적용 전 확인</a>
-      </nav>
+      <SubNav label="자동화 가이드 목차" items={[{ id: "alerts", label: "정기 알림" }, { id: "notion", label: "Notion 기록" }, { id: "deep", label: "심화 예제" }, { id: "tools", label: "추천 도구" }, { id: "check", label: "적용 전 확인" }]} />
 
       <section className="block" id="alerts" aria-labelledby="al-h">
         <h2 id="al-h">정기 알림 (ChatGPT 예약 작업)</h2>

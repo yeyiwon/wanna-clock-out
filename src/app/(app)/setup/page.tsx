@@ -1,3 +1,4 @@
+import { SubNav } from "@/components/SubNav";
 import { StepList } from "@/components/StepList";
 import { CHATGPT_SETUP, CLAUDE_SETUP, FIRST_DAY, SNAPSHOT_NOTE } from "@/lib/guide";
 
@@ -11,11 +12,7 @@ export default function SetupPage() {
         <p>지침은 AI를 새로 학습시키는 게 아니라 답하는 방식을 정하는 설정이에요. 긴 매뉴얼 전체를 붙여넣을 필요 없어요.</p>
         <p className="source-note">{SNAPSHOT_NOTE}</p>
       </header>
-      <nav className="subnav" aria-label="설정 대상">
-        <a href="#first">첫날 보안</a>
-        <a href="#chatgpt">ChatGPT</a>
-        <a href="#claude">Claude</a>
-      </nav>
+      <SubNav label="설정 대상" items={[{ id: "first", label: "첫날 보안" }, { id: "chatgpt", label: "ChatGPT" }, { id: "claude", label: "Claude" }]} />
 
       <section className="block" id="first" aria-labelledby="first-h">
         <h2 id="first-h">첫날 보안 설정</h2>

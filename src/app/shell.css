@@ -1242,3 +1242,125 @@ main > * {
 [id] {
   scroll-margin-top: 24px;
 }
+
+/* ── 페이지 안 목차: 위에 닿으면 유리 캡슐로 '주차' ── */
+.subnav-sentinel {
+  height: 1px;
+  margin-top: 4px;
+}
+.subnav-dock {
+  position: sticky;
+  top: 14px;
+  z-index: 15;
+  margin: 0 0 8px;
+  display: flex;
+  justify-content: flex-start;
+  pointer-events: none;
+  transition: transform 420ms var(--spring-soft);
+}
+/* 주차되면 뒤 글자가 캡슐에 부딪혀 보이지 않게 위쪽을 부드럽게 덮는다 */
+.subnav-dock::before {
+  content: "";
+  position: absolute;
+  left: -40px;
+  right: -40px;
+  top: -14px;
+  height: 84px;
+  background: linear-gradient(180deg, var(--bg) 45%, color-mix(in srgb, var(--bg) 0%, transparent));
+  opacity: 0;
+  transition: opacity 260ms ease;
+  pointer-events: none;
+}
+.subnav-dock.is-stuck::before {
+  opacity: 1;
+}
+.subnav2 {
+  position: relative;
+  pointer-events: auto;
+  padding: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  border: 1px solid transparent;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  transition:
+    background-color 300ms ease,
+    border-color 300ms ease,
+    box-shadow 400ms ease,
+    transform 420ms var(--spring-soft),
+    padding 300ms ease;
+}
+.subnav2::-webkit-scrollbar {
+  display: none;
+}
+.subnav-dock.is-stuck .subnav2 {
+  background: color-mix(in srgb, var(--surface-solid) 88%, transparent);
+  border-color: var(--glass-border);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  box-shadow: 0 14px 34px -18px rgb(0 0 0 / 0.55);
+  transform: scale(0.96);
+  transform-origin: left center;
+}
+.subnav2-track {
+  position: relative;
+  display: flex;
+  gap: 2px;
+}
+.subnav2 a {
+  position: relative;
+  z-index: 1;
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-2);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 260ms ease 80ms;
+}
+.subnav2 a:hover {
+  color: var(--text);
+}
+.subnav2 a[aria-current="location"] {
+  color: var(--on-accent);
+}
+.subnav2-drop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  opacity: 0;
+  border-radius: 999px;
+  background:
+    radial-gradient(90% 120% at 25% 0%, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 55%),
+    var(--mint);
+  box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--mint) 80%, transparent);
+  transition:
+    transform 520ms cubic-bezier(0.3, 0.7, 0.3, 1),
+    width 420ms cubic-bezier(0.3, 0.7, 0.3, 1),
+    opacity 200ms;
+  pointer-events: none;
+}
+:root[data-theme="light"] .subnav2-drop {
+  background: var(--mint);
+  box-shadow: 0 6px 16px -8px rgb(28 29 31 / 0.5);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .subnav2-drop {
+    background: var(--mint);
+    box-shadow: 0 6px 16px -8px rgb(28 29 31 / 0.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .subnav2,
+  .subnav2-drop,
+  .subnav-dock {
+    transition: none;
+  }
+}
+.block,
+[id] {
+  scroll-margin-top: 84px;
+}

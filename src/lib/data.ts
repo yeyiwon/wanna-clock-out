@@ -5,6 +5,7 @@ import "server-only";
 import { addDays, addMonths, daysBetween, fmtShort, isBusinessDay, prevBusinessDay, todayKST } from "./calendar";
 import { ECOS_SERIES, SourceError, fetchEcos, fetchNaverDaily } from "./live/fetchers";
 import { NEWS_FEEDS, fetchFeed, type FeedId, type NewsItem } from "./live/news";
+import { liveSnapshot } from "./live/realtime";
 import { INDICATORS, SOURCES, findIndicator } from "./registry";
 import type { Indicator, Issue, Observation, Period, RunStatus, SourceId } from "./types";
 
@@ -56,7 +57,11 @@ async function collect(): Promise<void> {
     ["sp500", () => fetchNaverDaily("index", ".INX", start)],
   ];
   const feedIds = Object.keys(NEWS_FEEDS) as FeedId[];
-  const [results, feeds] = await Promise.all([Promise.allSettled(jobs.map(([, fn]) => fn())), Promise.allSettled(feedIds.map((f) => fetchFeed(f)))]);
+  const [results, feeds, live] = await Promise.all([
+    Promise.allSettled(jobs.map(([, fn]) => fn())),
+    Promise.allSettled(feedIds.map((f) => fetchFeed(f))),
+    liveSnapshot().catch(() => null),
+  ]);
   const news = { ...current.news };
   feeds.forEach((r, i) => {
     const f = feedIds[i];
@@ -77,6 +82,15 @@ async function collect(): Promise<void> {
       meta[id] = { fetchedAt: current.meta[id]?.fetchedAt ?? null, error: e instanceof SourceError ? e.message : String(e), attemptedAt };
     }
   });
+  // 한국은행 일별 통계는 하루 이상 늦게 올라온다. 장이 끝난 지수는 그날 종가(네이버 금융)를
+  // 일별 자료 끝에 붙여, '크게 움직인 것'·비교표·추세가 오늘 마감까지 반영되게 한다. 장중 값은 붙이지 않는다.
+  for (const q of live?.quotes ?? []) {
+    if (q.open || !["kospi", "kosdaq", "nasdaq", "sp500"].includes(q.id)) continue;
+    const date = q.tradedAt.slice(0, 10);
+    const obs = series[q.id];
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !obs?.length || date <= obs[obs.length - 1].date || date > today) continue;
+    series[q.id] = [...obs, { date, value: q.price, asOf: q.tradedAt }];
+  }
   current = { news, series, meta, issues: [], loadedAt: Date.now(), today };
 }
 

@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { OUTPUT_FORMATS, TASKS, compose, initialValues, looksSensitive, missingRequired, qualityChecks, savableValues, type Task, type Tool, type Values } from "@/lib/builder";
 import { NOTION_PAGES, PROMPTS } from "@/lib/prompts";
 import { CopyButton } from "./CopyButton";
+import { PromptView } from "./PromptView";
 import { Handoff } from "./Handoff";
 import { Icon } from "./Icon";
 import { parseJSON, useStoredRaw, writeStored } from "./useStored";
@@ -41,6 +42,8 @@ export function Builder({ initialTask, initialPreset }: { initialTask?: string; 
   };
   const [edited, setEdited] = useState<string | null>(null);
   const [stale, setStale] = useState(false); // 직접 고친 뒤 입력이 바뀌었는지
+  const [editing, setEditing] = useState(false); // 해부 보기 ↔ 직접 고치기
+  const [sweep, setSweep] = useState(0); // 복사 성공 때 결과 위로 빛이 한 번 지나감
   const [presetName, setPresetName] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const complete = useRef<Record<string, boolean>>({});
@@ -73,6 +76,11 @@ export function Builder({ initialTask, initialPreset }: { initialTask?: string; 
       complete.current[taskId] = true;
     }
     if (nowMissing > 0) complete.current[taskId] = false;
+  };
+  const onCopied = (ok: boolean) => {
+    if (!ok) return;
+    rememberLast();
+    setSweep((n) => n + 1);
   };
   const setVal = (k: string, val: string) => update({ values: { ...cur.values, [k]: val } });
 
@@ -207,10 +215,26 @@ export function Builder({ initialTask, initialPreset }: { initialTask?: string; 
 
           {missing.length > 0 && <p className="b-missing">‘{missing.join("’, ‘")}’을 채우면 [ ] 자리가 완성돼요.</p>}
 
-          <label htmlFor="b-text" className="sr-only">
-            완성된 프롬프트 (직접 고칠 수 있음)
-          </label>
-          <textarea id="b-text" className="b-text" value={output} onChange={(e) => setEdited(e.target.value)} spellCheck={false} />
+          {editing ? (
+            <>
+              <label htmlFor="b-text" className="sr-only">
+                완성된 프롬프트 직접 고치기
+              </label>
+              <textarea id="b-text" className="b-text" value={output} onChange={(e) => setEdited(e.target.value)} spellCheck={false} autoFocus />
+            </>
+          ) : (
+            <PromptView
+              text={output}
+              label="완성된 프롬프트"
+              sweep={sweep}
+              fills={Object.values(cur.values).filter((v): v is string => typeof v === "string")}
+            />
+          )}
+          <div className="b-view-toggle">
+            <button type="button" className="chip-btn" aria-pressed={editing} onClick={() => setEditing((e) => !e)}>
+              {editing ? "다 고쳤어요 · 보기로" : "직접 고치기"}
+            </button>
+          </div>
           <div className="b-edit-state">
             {edited !== null ? (
               <>
@@ -227,7 +251,7 @@ export function Builder({ initialTask, initialPreset }: { initialTask?: string; 
                 </button>
               </>
             ) : (
-              <span className="dim small">입력하는 대로 바로 바뀌어요. 결과를 직접 고쳐도 돼요.</span>
+              <span className="dim small">입력하는 대로 바로 바뀌고, 바뀐 줄은 잠깐 빛나요. 점선은 아직 안 채운 빈칸이에요.</span>
             )}
           </div>
 
@@ -255,12 +279,10 @@ export function Builder({ initialTask, initialPreset }: { initialTask?: string; 
               label="복사하기"
               className="btn primary"
               icon
-              onDone={(ok) => {
-                if (ok) rememberLast();
-              }}
+              onDone={onCopied}
             />
-            <Handoff tool="chatgpt" text={output} label={task.recommended === "chatgpt" ? "ChatGPT 열기 (추천)" : "ChatGPT 열기"} onDone={(ok) => ok && rememberLast()} />
-            <Handoff tool="claude" text={output} label={task.recommended === "claude" ? "Claude 열기 (추천)" : "Claude 열기"} onDone={(ok) => ok && rememberLast()} />
+            <Handoff tool="chatgpt" text={output} label={task.recommended === "chatgpt" ? "ChatGPT 열기 (추천)" : "ChatGPT 열기"} onDone={onCopied} />
+            <Handoff tool="claude" text={output} label={task.recommended === "claude" ? "Claude 열기 (추천)" : "Claude 열기"} onDone={onCopied} />
           </div>
           <p className="dim small">‘열기’를 누르면 복사한 뒤 새 탭에서 앱만 열어요. 입력창에 붙여넣기(⌘V / Ctrl+V) 하세요.</p>
 

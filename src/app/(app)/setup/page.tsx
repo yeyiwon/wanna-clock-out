@@ -1,5 +1,5 @@
 import { StepList } from "@/components/StepList";
-import { CHATGPT_SETUP, CLAUDE_SETUP, SNAPSHOT_NOTE } from "@/lib/guide";
+import { CHATGPT_SETUP, CLAUDE_SETUP, FIRST_DAY, SNAPSHOT_NOTE } from "@/lib/guide";
 
 export const metadata = { title: "시작 설정 · 퇴근하자" };
 
@@ -12,9 +12,15 @@ export default function SetupPage() {
         <p className="source-note">{SNAPSHOT_NOTE}</p>
       </header>
       <nav className="subnav" aria-label="설정 대상">
+        <a href="#first">첫날 보안</a>
         <a href="#chatgpt">ChatGPT</a>
         <a href="#claude">Claude</a>
       </nav>
+
+      <section className="block" id="first" aria-labelledby="first-h">
+        <h2 id="first-h">첫날 보안 설정</h2>
+        <StepList steps={[FIRST_DAY]} />
+      </section>
 
       <section className="block" id="chatgpt" aria-labelledby="gpt-h">
         <h2 id="gpt-h">ChatGPT — 리서치·업무 개선 비서</h2>

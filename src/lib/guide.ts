@@ -2,13 +2,13 @@
 // (Notion API 자동 동기화는 NOTION_TOKEN 설정 후 가능 — 현재 미연결)
 import { NOTION_PAGES } from "./prompts";
 
-export const SNAPSHOT_NOTE = "Notion 원본 사본 · 원본 마지막 수정 2026-11-23 00:42 · 2026-11-23 대조 완료(변경 없음) · 자동 동기화 미연결";
+export const SNAPSHOT_NOTE = "Notion 원본 사본 · 2026-11-23 내용 검증·수정 반영 · 자동 동기화 미연결";
 /** Notion 연결 상태 (자동 동기화 미연결 — 수동 대조 기록) */
 export const NOTION_SYNC = {
   connected: false,
-  lastEdited: "2026-11-23 00:42", // Notion 원본 마지막 수정 (KST)
+  lastEdited: "2026-11-23", // Notion 원본 마지막 수정 (내용 검증 후 수정)
   checkedAt: "2026-11-23", // 웹 사본과 대조한 날
-  note: "자동 동기화 미연결 · 사본과 원본 대조 완료(변경 없음)",
+  note: "자동 동기화 미연결 · 2026-11-23 공식 문서 대조 후 원본·사본 함께 수정",
 };
 
 export const START_STEPS = [
@@ -46,6 +46,7 @@ export const SECURITY = [
   "실제 파일은 회사가 승인한 Excel·ERP에서만 처리하고, 개인 AI에서는 공개 정보·가상 데이터로 방법을 익혀요.",
   "회사의 AI·도구 사용 규정을 먼저 확인해요.",
   "전표 확정·지급·신고는 담당자 검토·승인 대상이에요.",
+  "AI가 낸 금액·비율은 Excel로 다시 계산하고, K-IFRS·법령 인용은 공식 원문에서 문단 번호까지 확인해요.",
 ];
 
 export interface SetupStep {
@@ -57,6 +58,22 @@ export interface SetupStep {
   note?: string;
   links?: { label: string; url: string }[];
 }
+
+/** 첫날 꼭 할 보안 설정 (Notion 메인 가이드 '첫날 꼭 할 설정') */
+export const FIRST_DAY: SetupStep = {
+  id: "first-day",
+  title: "첫날 꼭 — 대화를 학습에 쓰지 않게 끄기",
+  lead: "개인 요금제는 기본적으로 대화가 AI 학습에 쓰일 수 있어요. 가상 데이터만 쓰더라도 업무 흐름이 드러나니 꺼 두세요.",
+  bullets: [
+    "ChatGPT: 설정 › 데이터 제어 › ‘모두를 위한 모델 개선’ 끄기",
+    "Claude: Settings › Privacy › ‘Help improve Claude’ 끄기 (끄면 대화 보관 기간도 30일로 줄어듦)",
+    "회사에 승인된 업무용 AI(회사 계정 ChatGPT, Excel Copilot 등)가 있다면 실제 자료는 그 도구에서만 다루기",
+  ],
+  links: [
+    { label: "ChatGPT 데이터 제어 공식 안내", url: "https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt" },
+    { label: "Claude 학습 설정 공식 안내", url: "https://privacy.claude.com/en/articles/12109829-how-do-i-change-my-model-improvement-privacy-settings" },
+  ],
+};
 
 export const CHATGPT_SETUP: SetupStep[] = [
   {
@@ -90,7 +107,7 @@ export const CHATGPT_SETUP: SetupStep[] = [
   {
     id: "gpt-6",
     title: "스킬은 꼭 필요할 때만",
-    lead: "같은 일을 3번 넘게 반복하고, 입력·순서·결과·검증 기준이 정해졌을 때 만들어요.",
+    lead: "같은 일을 3번 넘게 반복하고, 입력·순서·결과·검증 기준이 정해졌을 때 만들어요. ChatGPT Skills는 Business·Enterprise·Edu 등 회사·기관용 요금제에서만 쓸 수 있어요. 개인 Free·Plus·Pro는 프로젝트 지침으로 대신하세요.",
     promptId: "s-skill-eval",
     links: [{ label: "ChatGPT Skills 공식 안내", url: "https://help.openai.com/en/articles/20001066-skills-in-chatgpt" }],
   },
@@ -142,6 +159,7 @@ export const ALERT_SETUP_ORDER = [
   "Notion 이슈 라이브러리 만들기",
   "자동 저장 지원 여부 확인 후 시험",
   "일주일 써 보고 필요한 알림만 추가",
+  "개수 제한: 동시에 Plus 5개, 무료·Go 3개(무료는 하루 1회까지) — 매일 브리핑 + 월요일 기관 발표 2개부터",
 ];
 
 export const RECOMMENDED_TOOLS = [

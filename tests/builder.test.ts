@@ -49,7 +49,8 @@ test("ChatGPT·Claude 형식과 공통 지침·검수 기준 포함", () => {
   const g = compose({ task: t, values: initialValues(t), tool: "chatgpt", format: "표와 3줄 요약", find });
   assert.match(g, /^\[내 업무 지침\]\n역할: 회계·재무 실무자의 개인 리서치/);
   assert.doesNotMatch(g, /\[참고 상황\]/); // 선택 항목이 비면 섹션 자체를 생략
-  assert.equal(profileLines("chatgpt", find).length, 6);
+  assert.equal(profileLines("chatgpt", find).length, 7);
+  assert.equal(profileLines("claude", find).length, 8);
 });
 
 test("민감정보 경고와 저장 제외", () => {

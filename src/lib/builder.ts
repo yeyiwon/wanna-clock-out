@@ -265,8 +265,8 @@ export function fillBase(t: Task, src: PromptSource, v: Values): string {
 
 /** Notion 프로젝트 지침에서 공통 지침 줄을 고른다 (복사가 아니라 원문 줄 참조) */
 const PROFILE_LINES: Record<Tool, { from: string; prefixes: string[] }> = {
-  chatgpt: { from: "s-gpt-rules", prefixes: ["역할:", "답변:", "회계·세무·규정:", "재무 분석:", "보안:", "권한:"] },
-  claude: { from: "s-claude-rules", prefixes: ["역할:", "먼저 ", "원본은", "작성만", "회계 분개", "회사 파일", "짧은 순서"] },
+  chatgpt: { from: "s-gpt-rules", prefixes: ["역할:", "답변:", "회계·세무·규정:", "재무 분석:", "숫자:", "보안:", "권한:"] },
+  claude: { from: "s-claude-rules", prefixes: ["역할:", "먼저 ", "원본은", "작성만", "회계 분개", "금액·비율 계산", "회사 파일", "짧은 순서"] },
 };
 
 export function profileLines(tool: Tool, find: (id: string) => PromptSource | undefined): string[] {

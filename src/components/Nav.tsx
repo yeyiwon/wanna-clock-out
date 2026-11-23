@@ -57,7 +57,7 @@ export function Nav({ variant }: { variant: "side" | "dock" }) {
       } else if (body.current && last.current) {
         // 이동 거리만큼 진행 방향으로 늘어났다가, 도착하면 살짝 출렁이며 제자리
         const dist = variant === "side" ? Math.abs(y - last.current.y) : Math.abs(x - last.current.x);
-        const k = Math.min(0.32, 0.08 + dist / 900);
+        const k = Math.min(0.14, 0.04 + dist / 2400);
         const s = (a: number, b: number) => (variant === "side" ? `scale(${b}, ${a})` : `scale(${a}, ${b})`);
         body.current.animate(
           [

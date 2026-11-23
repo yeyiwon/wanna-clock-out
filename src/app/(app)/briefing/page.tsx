@@ -4,9 +4,11 @@ import { MarketStrip } from "@/components/MarketStrip";
 import { NewsList } from "@/components/NewsList";
 import { Tick } from "@/components/Tick";
 import { fmtDate, fmtKST } from "@/lib/calendar";
-import { allIndicators, compare, ensureData, refDate, sourceState, topMoves } from "@/lib/data";
+import { allIndicators, compare, ensureData, findIndicator, refDate, sourceState, topMoves } from "@/lib/data";
 import { fmtDelta } from "@/lib/format";
 import { SOURCES } from "@/lib/registry";
+import { LiveMarket, type DailyFallback } from "@/components/LiveMarket";
+import { liveSnapshot } from "@/lib/live/realtime";
 import { toStrip } from "@/lib/strip";
 import { PERIOD_LABEL, type Period, type SourceId } from "@/lib/types";
 
@@ -23,6 +25,11 @@ export default async function BriefingPage({ searchParams }: { searchParams: Pro
   const strip = toStrip(inds.filter((i) => STRIP.includes(i.id)).map((i) => compare(i, view, "D")));
   const rows = inds.map((i) => compare(i, view, period));
   const moves = topMoves(view, 3);
+  const live = await liveSnapshot().catch(() => null);
+  const daily: DailyFallback[] = ["kospi", "kosdaq", "nasdaq", "sp500"].map((id) => {
+    const c = compare(findIndicator(id)!, view, "D");
+    return { id: id as DailyFallback["id"], name: c.indicator.short, price: c.current?.value ?? null, change: c.delta, pct: c.pct, date: c.current?.date ?? null };
+  });
   // 연결된 출처만 보여 준다 (키가 없는 KRX·DART 등은 키를 넣을 때 registry에서 live로 바꾸면 표시됨)
   const states = (Object.keys(SOURCES) as SourceId[]).filter((id) => SOURCES[id].connection === "live").map((id) => ({ id, s: SOURCES[id], st: sourceState(id) }));
   const failing = states.filter((x) => x.s.connection === "live" && x.st.status !== "ok");
@@ -43,6 +50,14 @@ export default async function BriefingPage({ searchParams }: { searchParams: Pro
           </span>
         </p>
       ))}
+
+      <section className="panel live-panel" aria-labelledby="live-h">
+        <h2 id="live-h" className="panel-h">
+          지수 실시간
+        </h2>
+        <LiveMarket initial={live} fallback={daily} />
+        <p className="ec-src">네이버 금융 공개 시세(비공식). 장중 10초마다 갱신, 끊기면 아래 일별 확정치로 표시해요.</p>
+      </section>
 
       <MarketStrip cells={strip} />
 

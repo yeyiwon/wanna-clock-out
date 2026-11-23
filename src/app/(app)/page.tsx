@@ -7,6 +7,8 @@ import { fmtShort, weekday } from "@/lib/calendar";
 import { compare, ensureData, findIndicator, refDate } from "@/lib/data";
 import { fmtDelta, fmtValue, signClass, unitLabel } from "@/lib/format";
 import { todayKST } from "@/lib/todo";
+import { LiveMarket, type DailyFallback } from "@/components/LiveMarket";
+import { liveSnapshot } from "@/lib/live/realtime";
 
 const GUIDE = [
   { href: "/setup", title: "처음 설정", sub: "ChatGPT·Claude 지침 복사" },
@@ -18,6 +20,8 @@ export default async function Home() {
   await ensureData();
   const view = refDate();
   const econ = ["kospi", "kosdaq", "nasdaq", "sp500"].map((id) => compare(findIndicator(id)!, view, "D"));
+  const live = await liveSnapshot().catch(() => null);
+  const daily: DailyFallback[] = econ.map((c) => ({ id: c.indicator.id as DailyFallback["id"], name: c.indicator.short, price: c.current?.value ?? null, change: c.delta, pct: c.pct, date: c.current?.date ?? null }));
   const extra = ["usdkrw", "ktb3"].map((id) => compare(findIndicator(id)!, view, "D"));
   const today = todayKST();
   const [, m, d] = today.split("-").map(Number);
@@ -60,27 +64,7 @@ export default async function Home() {
               자세히 <Icon name="arrow" size={13} />
             </Link>
           </h2>
-          <ul className="econ-cards">
-            {econ.map((c) => {
-              const dd = fmtDelta(c.indicator, c.delta, c.pct);
-              return (
-                <li key={c.indicator.id}>
-                  <span className="ec-name">{c.indicator.short}</span>
-                  {c.current ? (
-                    <>
-                      <span className="ec-val num">
-                        {fmtValue(c.indicator, c.current.value)}
-                        <span className="unit">{unitLabel(c.indicator)}</span>
-                      </span>
-                      <span className={`ec-d num ${signClass(dd.sign)}`}>{dd.main}</span>
-                    </>
-                  ) : (
-                    <span className="ec-na">확인 불가</span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <LiveMarket initial={live} fallback={daily} />
           <ul className="econ-extra">
             {extra.map((c) => {
               const dd = fmtDelta(c.indicator, c.delta, c.pct);
@@ -103,8 +87,7 @@ export default async function Home() {
             })}
           </ul>
           <p className="ec-src">
-            {econ[0].current ? `국내 ${fmtShort(econ[0].current.date)} · ` : ""}
-            {econ[2].current ? `미국 ${fmtShort(econ[2].current.date)} 종가 · ` : ""}일별 확정치(한국은행·FRED), 실시간 아님
+            {extra[0].current ? `환율·금리 ${fmtShort(extra[0].current.date)} 기준 · ` : ""}지수 실시간: 네이버 금융 공개 시세(비공식·끊기면 일별 확정치) · 환율·금리: 한국은행 일별
           </p>
         </section>
 

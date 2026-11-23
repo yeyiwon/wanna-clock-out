@@ -3,7 +3,7 @@
 // 가상 데이터는 쓰지 않는다. 받지 못한 값은 비워 두고 '확인 불가'·'지연'으로 표시한다.
 import "server-only";
 import { addDays, addMonths, daysBetween, fmtShort, isBusinessDay, prevBusinessDay, todayKST } from "./calendar";
-import { ECOS_SERIES, SourceError, fetchEcos, fetchFredDGS10 } from "./live/fetchers";
+import { ECOS_SERIES, SourceError, fetchEcos, fetchFred } from "./live/fetchers";
 import { NEWS_FEEDS, fetchFeed, type FeedId, type NewsItem } from "./live/news";
 import { INDICATORS, SOURCES, findIndicator } from "./registry";
 import type { Indicator, Issue, Observation, Period, RunStatus, SourceId } from "./types";
@@ -51,7 +51,9 @@ async function collect(): Promise<void> {
   const attemptedAt = new Date().toISOString();
   const jobs: [string, () => Promise<Observation[]>][] = [
     ...Object.keys(ECOS_SERIES).map((id) => [id, () => fetchEcos(id, start, today)] as [string, () => Promise<Observation[]>]),
-    ["ust10", () => fetchFredDGS10(start)],
+    ["ust10", () => fetchFred("DGS10", start)],
+    ["nasdaq", () => fetchFred("NASDAQCOM", start)],
+    ["sp500", () => fetchFred("SP500", start)],
   ];
   const feedIds = Object.keys(NEWS_FEEDS) as FeedId[];
   const [results, feeds] = await Promise.all([Promise.allSettled(jobs.map(([, fn]) => fn())), Promise.allSettled(feedIds.map((f) => fetchFeed(f)))]);

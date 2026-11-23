@@ -1,6 +1,6 @@
 // 공식 데이터 수집기. 서버에서만 실행된다 (API 키는 서버 환경변수).
 //   ECOS  : 한국은행 경제통계 Open API — 환율(731Y001)·시장금리(817Y002)·기준금리(722Y001)·주가지수(802Y001)
-//   FRED  : 미 세인트루이스 연준 — DGS10 공개 CSV (키 불필요)
+//   FRED  : 미 세인트루이스 연준 — DGS10·NASDAQCOM·SP500 공개 CSV (키 불필요)
 // 수집 결과는 인스턴스 메모리에 30분 보관하고, 실제로 받아 온 시각(fetchedAt)을 함께 기록한다.
 import "server-only";
 import type { Observation } from "../types";
@@ -83,13 +83,14 @@ export async function fetchEcos(id: string, start: string, end: string): Promise
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** FRED 공개 CSV (키 불필요). 결측일은 '.' 으로 오며 버린다 */
-export async function fetchFredDGS10(start: string): Promise<Observation[]> {
+/** FRED 공개 CSV (키 불필요). 결측일은 '.' 으로 오며 버린다
+ *  DGS10 = 미 국채 10년, NASDAQCOM = 나스닥 종합, SP500 = S&P 500 (모두 일별 종가) */
+export async function fetchFred(seriesId: string, start: string): Promise<Observation[]> {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 12000);
   let text: string;
   try {
-    const res = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10&cosd=${start}`, { cache: "no-store", signal: ctrl.signal });
+    const res = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${seriesId}&cosd=${start}`, { cache: "no-store", signal: ctrl.signal });
     if (!res.ok) throw new SourceError("http", `HTTP ${res.status}`);
     text = await res.text();
   } catch (e) {
@@ -107,6 +108,6 @@ export async function fetchFredDGS10(start: string): Promise<Observation[]> {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || v === "." || !Number.isFinite(n)) continue;
     out.push({ date: d, value: n, asOf: `${d}T00:00:00-05:00` });
   }
-  if (out.length === 0) throw new SourceError("empty", "DGS10 유효한 값 없음");
+  if (out.length === 0) throw new SourceError("empty", `${seriesId} 유효한 값 없음`);
   return out;
 }

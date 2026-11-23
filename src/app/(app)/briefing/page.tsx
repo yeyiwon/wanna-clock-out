@@ -12,7 +12,7 @@ import { PERIOD_LABEL, type Period, type SourceId } from "@/lib/types";
 
 export const metadata = { title: "경제 · 퇴근하자" };
 
-const STRIP = ["usdkrw", "jpykrw", "eurkrw", "ktb3", "ktb10", "cd91", "ust10", "kospi", "kosdaq"];
+const STRIP = ["kospi", "kosdaq", "nasdaq", "sp500", "usdkrw", "jpykrw", "eurkrw", "ktb3", "ktb10", "cd91", "ust10"];
 
 export default async function BriefingPage({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const { p } = await searchParams;

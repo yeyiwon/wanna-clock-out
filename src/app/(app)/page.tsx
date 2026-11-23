@@ -17,7 +17,8 @@ const GUIDE = [
 export default async function Home() {
   await ensureData();
   const view = refDate();
-  const econ = ["usdkrw", "kospi", "ktb3"].map((id) => compare(findIndicator(id)!, view, "D"));
+  const econ = ["kospi", "kosdaq", "nasdaq", "sp500"].map((id) => compare(findIndicator(id)!, view, "D"));
+  const extra = ["usdkrw", "ktb3"].map((id) => compare(findIndicator(id)!, view, "D"));
   const today = todayKST();
   const [, m, d] = today.split("-").map(Number);
 
@@ -54,7 +55,7 @@ export default async function Home() {
 
         <section className="panel b-econ rise" style={{ "--i": 2 } as React.CSSProperties} aria-labelledby="ec-h">
           <h2 id="ec-h" className="panel-h with-link">
-            경제 한눈에
+            시장 한눈에
             <Link href="/briefing" className="btn-link">
               자세히 <Icon name="arrow" size={13} />
             </Link>
@@ -80,8 +81,30 @@ export default async function Home() {
               );
             })}
           </ul>
+          <ul className="econ-extra">
+            {extra.map((c) => {
+              const dd = fmtDelta(c.indicator, c.delta, c.pct);
+              return (
+                <li key={c.indicator.id}>
+                  <span className="ec-name">{c.indicator.short}</span>
+                  {c.current ? (
+                    <>
+                      <span className="num">
+                        {fmtValue(c.indicator, c.current.value)}
+                        <span className="unit">{unitLabel(c.indicator)}</span>
+                      </span>
+                      <span className={`num ${signClass(dd.sign)}`}>{dd.main}</span>
+                    </>
+                  ) : (
+                    <span className="ec-na">확인 불가</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
           <p className="ec-src">
-            {econ[0].current ? `${fmtShort(econ[0].current.date)} 기준 · ` : ""}한국은행 일별 확정치 · 실시간 아님
+            {econ[0].current ? `국내 ${fmtShort(econ[0].current.date)} · ` : ""}
+            {econ[2].current ? `미국 ${fmtShort(econ[2].current.date)} 종가 · ` : ""}일별 확정치(한국은행·FRED), 실시간 아님
           </p>
         </section>
 

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,13 +10,16 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { color: "#13112a" },
+    { media: "(prefers-color-scheme: light)", color: "#e9f1f9" },
+    { media: "(prefers-color-scheme: dark)", color: "#1c1d1f" },
   ],
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const t = (await cookies()).get("theme")?.value;
+  const theme = t === "light" || t === "dark" ? t : undefined;
   return (
-    <html lang="ko">
+    <html lang="ko" data-theme={theme}>
       <head>
         {/* Pretendard: 한글 UI용 가변 서체. 쓰는 글자만 내려받는 동적 서브셋 */}
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="" />

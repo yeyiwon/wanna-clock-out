@@ -1,44 +1,52 @@
 /* ───────────────────────────────────────────────────────────
    퇴근하자 — 개인 AI 업무 허브
-   · 차분한 다크 그레이, 포인트 색은 청록 하나 (주 행동·선택·포커스에만)
-   · 장식 최소화, 높은 가독성, 짧은 마이크로인터랙션
+   · 색: Graphite #1C1D1F + Glacier #CFE3F5 (명도 대비 12.8:1)
+   · 다크: 그래파이트 바탕에 글레이셔 포인트 / 라이트: 글레이셔 바탕에 그래파이트 포인트
+   · 리퀴드 글래스: 반투명 패널 + 블러 + 위쪽 하이라이트 한 줄. 주요 패널에만
    · Pretendard 한 가족, 숫자는 tabular
    ─────────────────────────────────────────────────────────── */
 :root {
-  --bg: #101214;
-  --bg-deep: #0b0c0e;
-  --surface: rgb(255 255 255 / 0.035);
-  --surface-2: rgb(255 255 255 / 0.065);
-  --surface-solid: #181b1f;
-  --line: rgb(255 255 255 / 0.08);
-  --line-2: rgb(255 255 255 / 0.15);
-  --text: #e9ebee;
-  --text-2: #b6bcc5;
-  --text-3: #8b929c;
-  --mint: #4fd1b5; /* 주 강조: 청록 */
-  --mint-ink: #86e3cf;
-  --mint-soft: rgb(79 209 181 / 0.12);
-  --mint-mid: rgb(79 209 181 / 0.32);
-  --on-accent: #05201a;
-  --peach: #f2a97e;
-  --peach-soft: rgb(242 169 126 / 0.12);
-  --pearl: #eef0f2;
-  --up: #ff8f80;
-  --down: #8fb2ff;
-  --ok: #82e0c1;
-  --delay: #f1c46a;
-  --fail: #ff8f8f;
-  --focus: #6fdcc4;
-  --glow: 0 0 0 1px rgb(79 209 181 / 0.45), 0 0 18px -6px rgb(79 209 181 / 0.5);
-  --shadow: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 10px 30px -14px rgb(0 0 0 / 0.65);
-  --shadow-lift: 0 1px 0 rgb(255 255 255 / 0.07) inset, 0 18px 40px -16px rgb(0 0 0 / 0.75);
-  --glass: blur(14px) saturate(140%);
+  /* 다크 (기본) */
+  --bg: #1c1d1f;
+  --bg-deep: #141516;
+  --surface: rgb(255 255 255 / 0.05);
+  --surface-2: rgb(255 255 255 / 0.085);
+  --surface-solid: #26282b;
+  --line: rgb(207 227 245 / 0.1);
+  --line-2: rgb(207 227 245 / 0.18);
+  --text: #eef3f8;
+  --text-2: #bac6d2;
+  --text-3: #8f9aa6;
+  --mint: #cfe3f5; /* 주 강조 = Glacier */
+  --mint-ink: #dcebf8;
+  --mint-soft: rgb(207 227 245 / 0.12);
+  --mint-mid: rgb(207 227 245 / 0.32);
+  --on-accent: #1c1d1f;
+  --peach: #f2b38f;
+  --peach-soft: rgb(242 179 143 / 0.13);
+  --pearl: #eef3f8;
+  --up: #ff8a78;
+  --down: #8fb6ff;
+  --ok: #8fdcbf;
+  --delay: #f0c56d;
+  --fail: #ff8e8e;
+  --focus: #cfe3f5;
+  --glow: 0 0 0 1px rgb(207 227 245 / 0.5), 0 0 18px -6px rgb(207 227 245 / 0.55);
+  --glass-bg: linear-gradient(180deg, rgb(255 255 255 / 0.085), rgb(255 255 255 / 0.035));
+  --glass-border: rgb(207 227 245 / 0.14);
+  --glass-hi: inset 0 1px 0 rgb(255 255 255 / 0.12);
+  --shadow: var(--glass-hi), 0 12px 32px -16px rgb(0 0 0 / 0.7);
+  --shadow-lift: var(--glass-hi), 0 20px 44px -18px rgb(0 0 0 / 0.8);
+  --glass: blur(22px) saturate(160%);
+  --ambient-1: rgb(207 227 245 / 0.1);
+  --ambient-2: rgb(120 140 160 / 0.12);
+  --field-bg: rgb(0 0 0 / 0.22);
 
   --sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
   --r-sm: 10px;
-  --r: 14px;
-  --r-lg: 22px;
+  --r: 16px;
+  --r-lg: 24px;
   --gutter: 18px;
   --maxw: 1180px;
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -46,7 +54,81 @@
   color-scheme: dark;
 }
 
-
+/* 라이트: 시스템이 라이트이거나 직접 라이트를 고른 경우 */
+:root[data-theme="light"] {
+  --bg: #e9f1f9;
+  --bg-deep: #dce8f3;
+  --surface: rgb(255 255 255 / 0.5);
+  --surface-2: rgb(255 255 255 / 0.75);
+  --surface-solid: #f7fafd;
+  --line: rgb(28 29 31 / 0.09);
+  --line-2: rgb(28 29 31 / 0.16);
+  --text: #1c1d1f;
+  --text-2: #3f4650;
+  --text-3: #5d6672;
+  --mint: #1c1d1f; /* 주 강조 = Graphite */
+  --mint-ink: #1c1d1f;
+  --mint-soft: rgb(28 29 31 / 0.07);
+  --mint-mid: rgb(28 29 31 / 0.24);
+  --on-accent: #cfe3f5;
+  --peach: #b4562a;
+  --peach-soft: rgb(180 86 42 / 0.1);
+  --pearl: #1c1d1f;
+  --up: #c63a26;
+  --down: #2357c6;
+  --ok: #17805d;
+  --delay: #8e5c00;
+  --fail: #c23030;
+  --focus: #1c1d1f;
+  --glow: 0 0 0 1px rgb(28 29 31 / 0.4), 0 6px 18px -8px rgb(28 29 31 / 0.4);
+  --glass-bg: linear-gradient(180deg, rgb(255 255 255 / 0.78), rgb(255 255 255 / 0.48));
+  --glass-border: rgb(255 255 255 / 0.85);
+  --glass-hi: inset 0 1px 0 rgb(255 255 255 / 0.95);
+  --shadow: var(--glass-hi), 0 1px 2px rgb(28 40 60 / 0.06), 0 12px 30px -16px rgb(28 40 60 / 0.28);
+  --shadow-lift: var(--glass-hi), 0 2px 4px rgb(28 40 60 / 0.08), 0 20px 40px -18px rgb(28 40 60 / 0.35);
+  --ambient-1: rgb(255 255 255 / 0.9);
+  --ambient-2: rgb(160 195 225 / 0.45);
+  --field-bg: rgb(255 255 255 / 0.7);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #e9f1f9;
+    --bg-deep: #dce8f3;
+    --surface: rgb(255 255 255 / 0.5);
+    --surface-2: rgb(255 255 255 / 0.75);
+    --surface-solid: #f7fafd;
+    --line: rgb(28 29 31 / 0.09);
+    --line-2: rgb(28 29 31 / 0.16);
+    --text: #1c1d1f;
+    --text-2: #3f4650;
+    --text-3: #5d6672;
+    --mint: #1c1d1f;
+    --mint-ink: #1c1d1f;
+    --mint-soft: rgb(28 29 31 / 0.07);
+    --mint-mid: rgb(28 29 31 / 0.24);
+    --on-accent: #cfe3f5;
+    --peach: #b4562a;
+    --peach-soft: rgb(180 86 42 / 0.1);
+    --pearl: #1c1d1f;
+    --up: #c63a26;
+    --down: #2357c6;
+    --ok: #17805d;
+    --delay: #8e5c00;
+    --fail: #c23030;
+    --focus: #1c1d1f;
+    --glow: 0 0 0 1px rgb(28 29 31 / 0.4), 0 6px 18px -8px rgb(28 29 31 / 0.4);
+    --glass-bg: linear-gradient(180deg, rgb(255 255 255 / 0.78), rgb(255 255 255 / 0.48));
+    --glass-border: rgb(255 255 255 / 0.85);
+    --glass-hi: inset 0 1px 0 rgb(255 255 255 / 0.95);
+    --shadow: var(--glass-hi), 0 1px 2px rgb(28 40 60 / 0.06), 0 12px 30px -16px rgb(28 40 60 / 0.28);
+    --shadow-lift: var(--glass-hi), 0 2px 4px rgb(28 40 60 / 0.08), 0 20px 40px -18px rgb(28 40 60 / 0.35);
+    --ambient-1: rgb(255 255 255 / 0.9);
+    --ambient-2: rgb(160 195 225 / 0.45);
+    --field-bg: rgb(255 255 255 / 0.7);
+    color-scheme: light;
+  }
+}
 
 * {
   box-sizing: border-box;
@@ -60,7 +142,11 @@ html {
 }
 body {
   margin: 0;
-  background: var(--bg);
+  background:
+    radial-gradient(1000px 560px at 88% -12%, var(--ambient-1), transparent 70%),
+    radial-gradient(800px 600px at -8% 108%, var(--ambient-2), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--sans);
   font-size: 15px;
@@ -204,6 +290,31 @@ code {
 }
 .topbar-logout {
   grid-area: logout;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-hi);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 150ms, transform 200ms var(--spring);
+}
+.theme-toggle:hover {
+  color: var(--text);
+}
+.theme-toggle:active {
+  transform: scale(0.96);
 }
 .nav {
   grid-area: nav;
@@ -1583,7 +1694,24 @@ pre.code {
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
-/* ── 유리 한 겹: 주요 패널에만 ─────────────── */
+/* ── 리퀴드 글래스: 주요 패널에만 ─────────── */
+.panel,
+.home-side > section,
+.b-result,
+.task-pill,
+.copyblock,
+.pitem,
+.table-scroll,
+.strip,
+.login-form {
+  background: var(--glass-bg) !important;
+  border-color: var(--glass-border) !important;
+  box-shadow: var(--shadow);
+}
+.task-pill[aria-checked="true"] {
+  background: var(--mint-soft) !important;
+  border-color: var(--mint) !important;
+}
 .panel,
 .copyblock,
 .pitem,
@@ -1601,7 +1729,7 @@ pre.code {
 select.input,
 textarea.input,
 .search {
-  background: rgb(0 0 0 / 0.18);
+  background: var(--field-bg);
 }
 
 .input:focus,
@@ -2175,7 +2303,7 @@ textarea.input.soft {
   padding: 14px 16px;
   border-radius: var(--r);
   border: 1px solid var(--line);
-  background: rgb(0 0 0 / 0.22);
+  background: var(--field-bg);
   color: var(--text);
   font-family: var(--sans);
   font-size: 14px;

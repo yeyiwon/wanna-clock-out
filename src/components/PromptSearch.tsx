@@ -83,6 +83,7 @@ export function PromptSearch({ initialQ = "", initialG = "" }: { initialQ?: stri
             const isOpen = open === p.id;
             return (
               <li key={p.id} className={isOpen ? "pitem open" : "pitem"}>
+                <div className="pitem-row">
                 <button type="button" className="pitem-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : p.id)}>
                   <span className="pitem-main">
                     <span className="pitem-title">{p.title}</span>
@@ -107,6 +108,7 @@ export function PromptSearch({ initialQ = "", initialG = "" }: { initialQ?: stri
                 >
                   {favs.includes(p.id) ? "★" : "☆"}
                 </button>
+                </div>
                 {isOpen && (
                   <div className="pitem-body">
                     <CopyBlock p={p} compact />

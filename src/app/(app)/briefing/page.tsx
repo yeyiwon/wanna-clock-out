@@ -23,7 +23,8 @@ export default async function BriefingPage({ searchParams }: { searchParams: Pro
   const strip = toStrip(inds.filter((i) => STRIP.includes(i.id)).map((i) => compare(i, view, "D")));
   const rows = inds.map((i) => compare(i, view, period));
   const moves = topMoves(view, 3);
-  const states = (Object.keys(SOURCES) as SourceId[]).map((id) => ({ id, s: SOURCES[id], st: sourceState(id) }));
+  // 연결된 출처만 보여 준다 (키가 없는 KRX·DART 등은 키를 넣을 때 registry에서 live로 바꾸면 표시됨)
+  const states = (Object.keys(SOURCES) as SourceId[]).filter((id) => SOURCES[id].connection === "live").map((id) => ({ id, s: SOURCES[id], st: sourceState(id) }));
   const failing = states.filter((x) => x.s.connection === "live" && x.st.status !== "ok");
 
   return (
@@ -49,7 +50,6 @@ export default async function BriefingPage({ searchParams }: { searchParams: Pro
         <h2 id="news-h">경제 소식</h2>
         <div className="news-grid">
           <NewsList feed="bok" limit={8} />
-          <NewsList feed="fsc" limit={8} />
           <NewsList feed="yna" limit={8} />
           <NewsList feed="ynaMarket" limit={8} />
         </div>

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { PRIORITY_LABEL, looksConfidential, newTodo, rollover, sections, todayKST, toggle, type Priority, type Todo } from "@/lib/todo";
 import { BLOCKED, parseJSON, useStoredRaw, writeStored } from "./useStored";
 import { petSay } from "./pet-bus";
+import { DateField } from "./DateField";
 
 // 할 일은 이 브라우저(localStorage)에만 저장한다. 서버로 보내지 않는다.
 const KEY = "pfi_todos";
@@ -36,6 +37,7 @@ export function TodoPanel() {
   const [prio, setPrio] = useState<Priority>("normal");
   const [due, setDue] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
+  const [editDue, setEditDue] = useState("");
   const [undo, setUndo] = useState<{ item: Todo; index: number } | null>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -95,7 +97,7 @@ export function TodoPanel() {
         <div className="todo-progress" aria-label={`오늘 ${s.total}개 중 ${s.doneToday}개 완료`}>
           <svg viewBox="0 0 44 44" width="52" height="52" aria-hidden>
             <circle cx="22" cy="22" r="18" className="ring-bg" />
-            <circle cx="22" cy="22" r="18" className="ring-fg" strokeDasharray={`${(s.progress * 113.1).toFixed(1)} 113.1`} />
+            <circle cx="22" cy="22" r="18" className="ring-fg" opacity={s.progress > 0 ? 1 : 0} strokeDasharray={`${(s.progress * 113.1).toFixed(1)} 113.1`} />
           </svg>
           <span className="num">{Math.round(s.progress * 100)}%</span>
         </div>
@@ -120,10 +122,7 @@ export function TodoPanel() {
               </button>
             ))}
           </div>
-          <label className="due-input">
-            <span className="sr-only">마감일 (비우면 오늘)</span>
-            <input type="date" className="input" value={due} min={today} onChange={(e) => setDue(e.target.value)} />
-          </label>
+          <DateField value={due} onChange={setDue} today={today} />
           <button className="btn primary" type="submit" disabled={!title.trim()}>
             추가
           </button>
@@ -163,7 +162,7 @@ export function TodoPanel() {
                       e.preventDefault();
                       const f = new FormData(e.currentTarget);
                       const nt = String(f.get("t") ?? "").trim();
-                      const nd = String(f.get("d") ?? "") || null;
+                      const nd = editDue || null;
                       const np = (f.get("p") as Priority) ?? t.priority;
                       if (nt) save(list.map((x) => (x.id === t.id ? { ...x, title: nt.slice(0, 120), due: nd, priority: np } : x)));
                       setEditing(null);
@@ -178,7 +177,7 @@ export function TodoPanel() {
                         </option>
                       ))}
                     </select>
-                    <input name="d" type="date" className="input" defaultValue={t.due ?? ""} aria-label="마감일" />
+                    <DateField value={editDue} onChange={setEditDue} today={today} compact />
                     <button className="btn primary" type="submit">
                       저장
                     </button>
@@ -201,7 +200,10 @@ export function TodoPanel() {
               {editing !== t.id && (
                 <div className="todo-acts">
                   {!t.done && (
-                    <button type="button" className="icon-btn" aria-label={`${t.title} 수정`} onClick={() => setEditing(t.id)}>
+                    <button type="button" className="icon-btn" aria-label={`${t.title} 수정`} onClick={() => {
+                        setEditDue(t.due && t.due !== today ? t.due : "");
+                        setEditing(t.id);
+                      }}>
                       <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden>
                         <path d="M3 13l.6-2.6L10.8 3.2a1.3 1.3 0 0 1 1.9 0l.1.1a1.3 1.3 0 0 1 0 1.9L5.6 12.4z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
                       </svg>

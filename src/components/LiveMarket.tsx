@@ -18,7 +18,7 @@ const sign = (n: number) => (n > 0 ? "up" : n < 0 ? "down" : "flat");
 const arrow = (n: number) => (n > 0 ? "▲" : n < 0 ? "▼" : "");
 
 function when(q: LiveQuote) {
-  if (q.open) return "실시간";
+  if (q.open) return q.delayMin > 0 ? `${q.delayMin}분 지연` : "실시간";
   const m = q.tradedAt.match(/^\d{4}-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
   return m ? `마감 ${Number(m[1])}/${Number(m[2])}` : "마감";
 }
@@ -49,7 +49,21 @@ function rows(snap: LiveSnapshot | null, fallback: DailyFallback[], prev: Record
 }
 
 /** 지수 카드. 장중에는 10초, 아니면 60초마다 새로 받는다 (탭이 보일 때만) */
-export function LiveMarket({ initial, fallback, variant = "cards" }: { initial: LiveSnapshot | null; fallback: DailyFallback[]; variant?: "cards" | "mini" }) {
+export function LiveMarket({
+  initial,
+  fallback,
+  rowsFallback = [],
+  children,
+  variant = "cards",
+}: {
+  initial: LiveSnapshot | null;
+  fallback: DailyFallback[];
+  /** 카드 아래 한 줄씩: 정규장이 끝나도 움직이는 선물·환율 */
+  rowsFallback?: DailyFallback[];
+  /** 줄 목록 끝에 붙일 고정 행 (예: 국고채) */
+  children?: React.ReactNode;
+  variant?: "cards" | "mini";
+}) {
   const [state, setState] = useState<{ snap: LiveSnapshot | null; prev: Record<string, number>; tick: number }>({ snap: initial, prev: {}, tick: 0 });
   const anyOpen = !!state.snap?.quotes.some((q) => q.open);
 
@@ -78,6 +92,8 @@ export function LiveMarket({ initial, fallback, variant = "cards" }: { initial: 
   }, [anyOpen]);
 
   const list = rows(state.snap, fallback, state.prev);
+  const extra = rows(state.snap, rowsFallback, state.prev);
+  const domesticClosed = list.some((r) => (r.id === "kospi" || r.id === "kosdaq") && r.live && !r.open);
 
   if (variant === "mini") {
     const k = list[0];
@@ -125,7 +141,32 @@ export function LiveMarket({ initial, fallback, variant = "cards" }: { initial: 
           </li>
         ))}
       </ul>
-      {state.snap?.error && list.some((r) => !r.live) && <p className="ec-src">실시간 일부 수집 실패 — 해당 지수는 일별 확정치로 표시</p>}
+      {domesticClosed && <p className="ec-note">코스피·코스닥 지수는 정규장(09:00~15:30)에만 계산돼요. 장 마감 뒤 움직임은 아래 선물·환율에서 보세요.</p>}
+      {(extra.length > 0 || children) && (
+        <ul className="econ-extra live-rows">
+          {extra.map((r) => (
+            <li key={r.id}>
+              <span className="ec-name">
+                {r.name}
+                <span className={`ec-when${r.open ? " is-open" : ""}`}>
+                  {r.open && <i className="live-dot" aria-hidden />}
+                  {r.label}
+                </span>
+              </span>
+              <span key={`${r.price}-${state.tick}`} className={`num${r.dir ? ` flash-${r.dir}` : ""}`}>
+                {fmt(r.price)}
+              </span>
+              <span className={`num ${sign(r.change)}`}>
+                {arrow(r.change)}
+                {fmt(Math.abs(r.change))} <small>({r.pct > 0 ? "+" : ""}
+                {r.pct.toFixed(2)}%)</small>
+              </span>
+            </li>
+          ))}
+          {children}
+        </ul>
+      )}
+      {state.snap?.error && [...list, ...extra].some((r) => !r.live) && <p className="ec-src">실시간 일부 수집 실패 — 해당 항목은 일별 확정치로 표시</p>}
     </>
   );
 }

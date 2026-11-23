@@ -22,7 +22,8 @@ export default async function Home() {
   const econ = ["kospi", "kosdaq", "nasdaq", "sp500"].map((id) => compare(findIndicator(id)!, view, "D"));
   const live = await liveSnapshot().catch(() => null);
   const daily: DailyFallback[] = econ.map((c) => ({ id: c.indicator.id as DailyFallback["id"], name: c.indicator.short, price: c.current?.value ?? null, change: c.delta, pct: c.pct, date: c.current?.date ?? null }));
-  const extra = ["usdkrw", "ktb3"].map((id) => compare(findIndicator(id)!, view, "D"));
+  const [usd, ktb] = ["usdkrw", "ktb3"].map((id) => compare(findIndicator(id)!, view, "D"));
+  const ktbD = fmtDelta(ktb.indicator, ktb.delta, ktb.pct);
   const today = todayKST();
   const [, m, d] = today.split("-").map(Number);
 
@@ -64,30 +65,32 @@ export default async function Home() {
               자세히 <Icon name="arrow" size={13} />
             </Link>
           </h2>
-          <LiveMarket initial={live} fallback={daily} />
-          <ul className="econ-extra">
-            {extra.map((c) => {
-              const dd = fmtDelta(c.indicator, c.delta, c.pct);
-              return (
-                <li key={c.indicator.id}>
-                  <span className="ec-name">{c.indicator.short}</span>
-                  {c.current ? (
-                    <>
-                      <span className="num">
-                        {fmtValue(c.indicator, c.current.value)}
-                        <span className="unit">{unitLabel(c.indicator)}</span>
-                      </span>
-                      <span className={`num ${signClass(dd.sign)}`}>{dd.main}</span>
-                    </>
-                  ) : (
-                    <span className="ec-na">확인 불가</span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <LiveMarket
+            initial={live}
+            fallback={daily}
+            rowsFallback={[
+              { id: "nq_fut", name: "나스닥100 선물", price: null, change: null, pct: null, date: null },
+              { id: "es_fut", name: "S&P500 선물", price: null, change: null, pct: null, date: null },
+              { id: "usdkrw", name: "원/달러", price: usd.current?.value ?? null, change: usd.delta, pct: usd.pct, date: usd.current?.date ?? null },
+            ]}
+          >
+            <li>
+              <span className="ec-name">{ktb.indicator.short}</span>
+              {ktb.current ? (
+                <>
+                  <span className="num">
+                    {fmtValue(ktb.indicator, ktb.current.value)}
+                    <span className="unit">{unitLabel(ktb.indicator)}</span>
+                  </span>
+                  <span className={`num ${signClass(ktbD.sign)}`}>{ktbD.main}</span>
+                </>
+              ) : (
+                <span className="ec-na">확인 불가</span>
+              )}
+            </li>
+          </LiveMarket>
           <p className="ec-src">
-            지수: 네이버 금융 실시간(비공식) · 환율·금리: 한국은행{extra[0].current ? ` ${fmtShort(extra[0].current.date)} 기준` : ""}
+            지수·선물·환율: 네이버 금융 공개 시세(비공식) · 국고채: 한국은행{ktb.current ? ` ${fmtShort(ktb.current.date)} 기준` : ""}
           </p>
         </section>
 

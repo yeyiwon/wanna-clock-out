@@ -56,7 +56,14 @@ export default async function BriefingPage({ searchParams }: { searchParams: Pro
         <h2 id="live-h" className="panel-h">
           지수 실시간
         </h2>
-        <LiveMarket initial={live} fallback={daily} />
+        <LiveMarket
+          initial={live}
+          fallback={daily}
+          rowsFallback={[
+            { id: "nq_fut", name: "나스닥100 선물", price: null, change: null, pct: null, date: null },
+            { id: "es_fut", name: "S&P500 선물", price: null, change: null, pct: null, date: null },
+          ]}
+        />
         <p className="ec-src">네이버 금융 공개 시세(비공식). 장중 10초마다 갱신, 끊기면 아래 일별 확정치로 표시해요.</p>
       </section>
 

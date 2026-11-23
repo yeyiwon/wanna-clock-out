@@ -100,7 +100,7 @@ export default async function BriefingPage({ searchParams }: { searchParams: Pro
           <h2 id="tb-h">비교표</h2>
           <div className="seg" role="group" aria-label="비교 기간">
             {(["D", "W", "M"] as Period[]).map((x) => (
-              <Link key={x} href={x === "D" ? "/briefing" : `/briefing?p=${x}`} aria-current={x === period ? "true" : undefined}>
+              <Link key={x} href={x === "D" ? "/briefing" : `/briefing?p=${x}`} scroll={false} replace aria-current={x === period ? "true" : undefined}>
                 {PERIOD_LABEL[x]} 대비
               </Link>
             ))}

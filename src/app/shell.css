@@ -1395,3 +1395,117 @@ main > * {
     animation: none;
   }
 }
+
+/* ── 비교표: 휴대폰에서는 행을 카드로 (글자가 한 자씩 꺾이지 않게) ── */
+@media (max-width: 680px) {
+  .table-scroll:has(.ledger.full) {
+    overflow: visible;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .ledger.full,
+  .ledger.full tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .ledger.full thead {
+    display: none;
+  }
+  .ledger.full tr.group {
+    display: block;
+    margin: 18px 0 8px;
+  }
+  .ledger.full tr.group td {
+    display: block;
+    padding: 0 4px;
+    background: transparent;
+    border: 0;
+    font-size: 15px;
+    font-weight: 750;
+  }
+  .ledger.full tbody tr:not(.group) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name name delta"
+      "prior cur spark";
+    gap: 10px 12px;
+    align-items: end;
+    margin-bottom: 8px;
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--text) 5%, transparent);
+  }
+  .ledger.full td {
+    display: block;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: nowrap;
+    word-break: keep-all;
+  }
+  .ledger.full td:nth-child(1) {
+    grid-area: name;
+    white-space: normal;
+  }
+  .ledger.full td:nth-child(1) .row-name {
+    display: block;
+    font-weight: 700;
+  }
+  .ledger.full td:nth-child(2) {
+    grid-area: prior;
+    color: var(--text-3);
+  }
+  .ledger.full td:nth-child(3) {
+    grid-area: cur;
+    font-weight: 750;
+  }
+  .ledger.full td:nth-child(2)::before,
+  .ledger.full td:nth-child(3)::before {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-3);
+  }
+  .ledger.full td:nth-child(2)::before {
+    content: "전기";
+  }
+  .ledger.full td:nth-child(3)::before {
+    content: "당기";
+  }
+  .ledger.full td:nth-child(4) {
+    grid-area: delta;
+    align-self: start;
+    text-align: right;
+  }
+  .ledger.full td:nth-child(5) {
+    grid-area: spark;
+  }
+  .ledger.full td:nth-child(6),
+  .ledger.full td:nth-child(7) {
+    display: none;
+  }
+  .ledger.full .row-sub {
+    display: block;
+  }
+}
+
+/* 홈 날짜: 적당한 크기로 */
+.home-date {
+  font-size: clamp(18px, 1.6vw, 22px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+@media (max-width: 680px) {
+  .ledger.full td:nth-child(2),
+  .ledger.full td:nth-child(3) {
+    align-self: start;
+  }
+  .ledger.full td:nth-child(5) {
+    align-self: center;
+  }
+}

@@ -14,7 +14,8 @@ import { PERIOD_LABEL, type Period, type SourceId } from "@/lib/types";
 
 export const metadata = { title: "경제 · 퇴근하자" };
 
-const STRIP = ["kospi", "kosdaq", "nasdaq", "sp500", "usdkrw", "jpykrw", "eurkrw", "ktb3", "ktb10", "cd91", "ust10"];
+// 지수는 위 "지수 실시간"에서 보여 주므로 띠에는 환율·금리만 (같은 화면에 다른 값이 두 번 나오지 않게)
+const STRIP = ["usdkrw", "jpykrw", "eurkrw", "ktb3", "ktb10", "cd91", "ust10"];
 
 export default async function BriefingPage({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const { p } = await searchParams;
@@ -38,7 +39,7 @@ export default async function BriefingPage({ searchParams }: { searchParams: Pro
     <>
       <header className="page-title">
         <h1>경제</h1>
-        <p>한국은행·FRED 공식 통계(일별 확정치)와 한국은행·연합뉴스 RSS 소식이에요. 실시간 시세가 아니며, 받지 못한 값은 숫자 대신 ‘확인 불가’로 표시해요.</p>
+        <p>지수는 실시간, 환율·금리는 한국은행 일별 확정치, 해외 지수·미 국채 일별 종가는 네이버 금융이에요. 받지 못한 값은 숫자 대신 ‘확인 불가’로 표시해요.</p>
         <p className="source-note">오늘 {fmtDate(view)} (한국시간) · 화면을 열 때 수집해 30분간 보관</p>
       </header>
 

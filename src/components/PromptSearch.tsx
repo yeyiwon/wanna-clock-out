@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { PROMPTS, type PromptGroup } from "@/lib/prompts";
 import { CopyBlock } from "./CopyBlock";
 import { Icon } from "./Icon";
-import { petSay } from "./pet-bus";
 import { parseJSON, useStoredRaw, writeStored } from "./useStored";
 
 const FAV_KEY = "pfi_fav_prompts";
@@ -17,30 +16,18 @@ function norm(s: string) {
 
 export function PromptSearch({ initialQ = "", initialG = "" }: { initialQ?: string; initialG?: string }) {
   const [q, setQ] = useState(initialQ);
-  const [g, setG] = useState<PromptGroup | "all">(GROUPS.includes(initialG as PromptGroup) ? (initialG as PromptGroup) : "all");
+  const [g, setG] = useState<PromptGroup | "all" | "fav">(GROUPS.includes(initialG as PromptGroup) ? (initialG as PromptGroup) : "all");
   const [open, setOpen] = useState<string | null>(null);
-  const typed = useRef(false);
   const favRaw = useStoredRaw(FAV_KEY);
   const favs = useMemo(() => parseJSON<string[]>(favRaw, []), [favRaw]);
 
   const list = useMemo(() => {
     const words = q.trim().split(/\s+/).filter(Boolean).map(norm);
-    return PROMPTS.filter((p) => g === "all" || p.group === g).filter((p) => {
+    return PROMPTS.filter((p) => g === "all" || (g === "fav" ? favs.includes(p.id) : p.group === g)).filter((p) => {
       const hay = norm(`${p.title} ${p.group} ${p.text} ${p.check ?? ""}`);
       return words.every((w) => hay.includes(w));
     });
-  }, [q, g]);
-
-  // 입력을 멈추면 드래곤이 결과 수를 알려 준다
-  useEffect(() => {
-    if (!typed.current) return;
-    const t = setTimeout(() => {
-      if (!q.trim()) return;
-      if (list.length) petSay("happy", `“${q.trim()}” ${list.length}개 찾았어요!`, 2400);
-      else petSay("worry", "못 찾았어요. 더 짧은 단어로 찾아볼까요?", 3200);
-    }, 600);
-    return () => clearTimeout(t);
-  }, [q, list.length]);
+  }, [q, g, favs]);
 
   return (
     <div className="psearch">
@@ -55,16 +42,13 @@ export function PromptSearch({ initialQ = "", initialG = "" }: { initialQ?: stri
             type="search"
             value={q}
             placeholder="예: 전표, 엑셀 취합, 현금흐름, 공시"
-            onChange={(e) => {
-              typed.current = true;
-              setQ(e.target.value);
-            }}
+            onChange={(e) => setQ(e.target.value)}
           />
         </label>
         <div className="chips" role="group" aria-label="분류">
-          {(["all", ...GROUPS] as const).map((k) => (
+          {(["all", "fav", ...GROUPS] as const).map((k) => (
             <button key={k} type="button" className="chip-btn" aria-pressed={g === k} onClick={() => setG(k)}>
-              {k === "all" ? "전체" : k}
+              {k === "all" ? "전체" : k === "fav" ? `★ 즐겨찾기 ${favs.length}` : k}
             </button>
           ))}
         </div>
@@ -75,7 +59,7 @@ export function PromptSearch({ initialQ = "", initialG = "" }: { initialQ?: stri
       {list.length === 0 ? (
         <div className="empty">
           <p>찾는 문장이 없어요.</p>
-          <p className="dim">‘엑셀’, ‘결산’, ‘알림’처럼 짧은 단어로 찾아보거나 분류를 ‘전체’로 바꿔 보세요.</p>
+          <p className="dim">{g === "fav" ? "목록에서 ☆를 누르면 여기에 모여요." : "‘엑셀’, ‘결산’, ‘알림’처럼 짧은 단어로 찾아보거나 분류를 ‘전체’로 바꿔 보세요."}</p>
         </div>
       ) : (
         <ul className="plist">
@@ -103,7 +87,6 @@ export function PromptSearch({ initialQ = "", initialG = "" }: { initialQ?: stri
                   onClick={() => {
                     const on = favs.includes(p.id);
                     writeStored(FAV_KEY, JSON.stringify(on ? favs.filter((x) => x !== p.id) : [...favs, p.id]));
-                    if (!on) petSay("happy", "내 지식에 담아 뒀어요!", 1800);
                   }}
                 >
                   {favs.includes(p.id) ? "★" : "☆"}

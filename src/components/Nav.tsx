@@ -4,14 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "./Icon";
-import { petSay } from "./pet-bus";
 
 export const NAV_ITEMS: { href: string; label: string; short: string; icon: IconName; tip: string; match: string[] }[] = [
   { href: "/", label: "홈", short: "홈", icon: "home", tip: "오늘 할 일부터 봐요.", match: ["/"] },
   { href: "/builder", label: "프롬프트 제조기", short: "제조기", icon: "spark", tip: "작업을 고르고 빈칸만 채우면 완성돼요.", match: ["/builder"] },
   { href: "/setup", label: "AI 설정", short: "AI 설정", icon: "sliders", tip: "ChatGPT·Claude 개인 지침을 복사해요.", match: ["/setup"] },
   { href: "/guide", label: "가이드", short: "가이드", icon: "book", tip: "Notion 매뉴얼 검색·열람.", match: ["/guide", "/prompts", "/automation"] },
-  { href: "/notes", label: "내 지식", short: "내 지식", icon: "bookmark", tip: "즐겨찾기·검증된 방법·메모.", match: ["/notes"] },
   { href: "/briefing", label: "경제", short: "경제", icon: "chart", tip: "공식 통계와 경제 소식을 봐요.", match: ["/briefing"] },
 ];
 
@@ -107,7 +105,6 @@ export function Nav({ variant }: { variant: "side" | "dock" }) {
               onClick={() => {
                 if (!on) setPending({ from: path, to: it.href });
               }}
-              onMouseEnter={() => variant === "side" && petSay("guide", it.tip, 2400)}
             >
               <span className="nav-ico">
                 <Icon name={it.icon} size={variant === "dock" ? 20 : 18} />

@@ -87,7 +87,7 @@ export default async function Home() {
             })}
           </ul>
           <p className="ec-src">
-            {extra[0].current ? `환율·금리 ${fmtShort(extra[0].current.date)} 기준 · ` : ""}지수 실시간: 네이버 금융 공개 시세(비공식·끊기면 일별 확정치) · 환율·금리: 한국은행 일별
+            지수: 네이버 금융 실시간(비공식) · 환율·금리: 한국은행{extra[0].current ? ` ${fmtShort(extra[0].current.date)} 기준` : ""}
           </p>
         </section>
 

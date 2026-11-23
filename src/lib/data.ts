@@ -3,7 +3,7 @@
 // 가상 데이터는 쓰지 않는다. 받지 못한 값은 비워 두고 '확인 불가'·'지연'으로 표시한다.
 import "server-only";
 import { addDays, addMonths, daysBetween, fmtShort, isBusinessDay, prevBusinessDay, todayKST } from "./calendar";
-import { ECOS_SERIES, SourceError, fetchEcos, fetchFred } from "./live/fetchers";
+import { ECOS_SERIES, SourceError, fetchEcos, fetchNaverDaily } from "./live/fetchers";
 import { NEWS_FEEDS, fetchFeed, type FeedId, type NewsItem } from "./live/news";
 import { INDICATORS, SOURCES, findIndicator } from "./registry";
 import type { Indicator, Issue, Observation, Period, RunStatus, SourceId } from "./types";
@@ -51,9 +51,9 @@ async function collect(): Promise<void> {
   const attemptedAt = new Date().toISOString();
   const jobs: [string, () => Promise<Observation[]>][] = [
     ...Object.keys(ECOS_SERIES).map((id) => [id, () => fetchEcos(id, start, today)] as [string, () => Promise<Observation[]>]),
-    ["ust10", () => fetchFred("DGS10", start)],
-    ["nasdaq", () => fetchFred("NASDAQCOM", start)],
-    ["sp500", () => fetchFred("SP500", start)],
+    ["ust10", () => fetchNaverDaily("bond", "US10YT=RR", start)],
+    ["nasdaq", () => fetchNaverDaily("index", ".IXIC", start)],
+    ["sp500", () => fetchNaverDaily("index", ".INX", start)],
   ];
   const feedIds = Object.keys(NEWS_FEEDS) as FeedId[];
   const [results, feeds] = await Promise.all([Promise.allSettled(jobs.map(([, fn]) => fn())), Promise.allSettled(feedIds.map((f) => fetchFeed(f)))]);
@@ -135,7 +135,7 @@ function usExpected(view: string) {
 
 export function seriesAvailability(id: string, sourceId: SourceId, view: string): Availability {
   const src = SOURCES[sourceId];
-  const expectedDate = sourceId === "fred" ? usExpected(view) : krExpected(view);
+  const expectedDate = sourceId === "world" ? usExpected(view) : krExpected(view);
   if (src.connection !== "live") {
     return { sourceId, status: "unavailable", display: "unavailable", dataDate: null, expectedDate, stale: false, fetchedAt: null, message: src.unavailableReason ?? "연결되지 않음" };
   }

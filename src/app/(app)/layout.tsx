@@ -1,7 +1,6 @@
 import { Masthead } from "@/components/Masthead";
 import { NOTION_PAGES } from "@/lib/prompts";
 import { SNAPSHOT_NOTE } from "@/lib/guide";
-import { Pet } from "@/components/Pet";
 import { ScrollReset } from "@/components/ScrollReset";
 import { PointerGlow } from "@/components/PointerGlow";
 import "../shell.css";
@@ -31,7 +30,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </footer>
         </div>
       </div>
-      <Pet />
     </>
   );
 }

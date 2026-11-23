@@ -23,7 +23,7 @@ export const STATUS_LABEL: Record<RunStatus, string> = {
   unavailable: "확인 불가",
 };
 
-export type SourceId = "ecos" | "fred" | "krx" | "dart" | "fsc";
+export type SourceId = "ecos" | "world" | "krx" | "dart" | "fsc";
 
 export interface Source {
   id: SourceId;

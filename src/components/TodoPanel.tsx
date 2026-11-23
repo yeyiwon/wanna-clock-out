@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { PRIORITY_LABEL, looksConfidential, newTodo, rollover, sections, todayKST, toggle, type Priority, type Todo } from "@/lib/todo";
 import { BLOCKED, parseJSON, useStoredRaw, writeStored } from "./useStored";
-import { petSay } from "./pet-bus";
 import { DateField } from "./DateField";
 
 // 할 일은 이 브라우저(localStorage)에만 저장한다. 서버로 보내지 않는다.
@@ -51,7 +50,6 @@ export function TodoPanel() {
       const r = rollover(cur, today);
       if (r.moved > 0) {
         writeStored(KEY, JSON.stringify(r.list));
-        petSay("guide", `지난 할 일 ${r.moved}개를 오늘로 옮겨 왔어요.`, 3600);
       }
     } catch {
       /* 저장소 차단 */
@@ -72,15 +70,10 @@ export function TodoPanel() {
     setDue("");
     setPrio("normal");
     setTab(t.due && t.due > today ? "upcoming" : "today");
-    petSay("think", "적어 뒀어요!", 1600);
   };
 
   const onToggle = (t: Todo) => {
     save(toggle(list, t.id, today));
-    if (!t.done) {
-      const left = s.today.filter((x) => x.id !== t.id).length;
-      petSay("happy", left === 0 ? "오늘 할 일 끝! 정말 멋져요!" : "하나 끝! 잘했어요!", 2600);
-    }
   };
 
   const remove = (t: Todo) => {

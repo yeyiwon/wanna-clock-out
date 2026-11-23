@@ -7,7 +7,6 @@ import { CopyButton } from "./CopyButton";
 import { Handoff } from "./Handoff";
 import { Icon } from "./Icon";
 import { parseJSON, useStoredRaw, writeStored } from "./useStored";
-import { petSay } from "./pet-bus";
 
 // 저장하는 것: 작업 유형 · 선택형 값 · 추천 AI · 결과 형식. 자유 입력(작업 순서·참고 상황)은 저장하지 않는다.
 const LAST_KEY = "pfi_builder_last";
@@ -72,7 +71,6 @@ export function Builder({ initialTask, initialPreset }: { initialTask?: string; 
     const nowMissing = missingRequired(task, next.values).length;
     if (nowMissing === 0 && !complete.current[taskId]) {
       complete.current[taskId] = true;
-      petSay("happy", "빈칸 완성! 복사하면 돼요.", 2200);
     }
     if (nowMissing > 0) complete.current[taskId] = false;
   };

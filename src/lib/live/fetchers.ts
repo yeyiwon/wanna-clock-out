@@ -1,6 +1,6 @@
 // 공식 데이터 수집기. 서버에서만 실행된다 (API 키는 서버 환경변수).
 //   ECOS  : 한국은행 경제통계 Open API — 환율(731Y001)·시장금리(817Y002)·기준금리(722Y001)·주가지수(802Y001)
-//   FRED  : 미 세인트루이스 연준 — DGS10·NASDAQCOM·SP500 공개 CSV (키 불필요)
+//   네이버 금융 공개 시세 — 나스닥·S&P 500·미 국채 10년 일별 종가 (키 불필요, 비공식. FRED는 Vercel에서 연결 거부)
 // 수집 결과는 인스턴스 메모리에 30분 보관하고, 실제로 받아 온 시각(fetchedAt)을 함께 기록한다.
 import "server-only";
 import type { Observation } from "../types";
@@ -83,31 +83,47 @@ export async function fetchEcos(id: string, start: string, end: string): Promise
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** FRED 공개 CSV (키 불필요). 결측일은 '.' 으로 오며 버린다
- *  DGS10 = 미 국채 10년, NASDAQCOM = 나스닥 종합, SP500 = S&P 500 (모두 일별 종가) */
-export async function fetchFred(seriesId: string, start: string): Promise<Observation[]> {
+/** 네이버 금융 공개 시세의 일별 종가 (키 불필요, 비공식).
+ *  FRED는 배포 서버(Vercel)에서 연결이 거부돼(fetch failed) 미국 지수·국채는 여기서 받는다.
+ *  index: 해외 지수 일봉 차트 / bond: 채권 금리 일별 목록 */
+export async function fetchNaverDaily(kind: "index" | "bond", code: string, start: string): Promise<Observation[]> {
+  const url =
+    kind === "index"
+      ? `https://api.stock.naver.com/chart/foreign/index/${encodeURIComponent(code)}?periodType=dayCandle`
+      : `https://api.stock.naver.com/marketindex/bond/${encodeURIComponent(code)}/prices?page=1&pageSize=60`;
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 12000);
-  let text: string;
+  let raw: unknown;
   try {
-    const res = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${seriesId}&cosd=${start}`, { cache: "no-store", signal: ctrl.signal });
+    const res = await fetch(url, { cache: "no-store", signal: ctrl.signal, headers: { "User-Agent": "Mozilla/5.0" } });
     if (!res.ok) throw new SourceError("http", `HTTP ${res.status}`);
-    text = await res.text();
+    raw = await res.json();
   } catch (e) {
     if (e instanceof SourceError) throw e;
     throw new SourceError((e as Error).name === "AbortError" ? "timeout" : "http", (e as Error).message);
   } finally {
     clearTimeout(t);
   }
-  const lines = text.trim().split(/\r?\n/);
-  if (!/DATE|observation_date/i.test(lines[0] ?? "")) throw new SourceError("parse", "CSV 머리글이 예상과 다름");
   const out: Observation[] = [];
-  for (const line of lines.slice(1)) {
-    const [d, v] = line.split(",");
-    const n = Number(v);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || v === "." || !Number.isFinite(n)) continue;
-    out.push({ date: d, value: n, asOf: `${d}T00:00:00-05:00` });
+  if (kind === "index") {
+    const rows = (raw as { priceInfos?: { localDate?: string; closePrice?: number }[] }).priceInfos;
+    if (!Array.isArray(rows)) throw new SourceError("parse", "응답 형식이 예상과 다름");
+    for (const r of rows) {
+      const d = String(r.localDate ?? "");
+      const v = Number(r.closePrice);
+      if (!/^\d{8}$/.test(d) || !Number.isFinite(v)) continue;
+      const date = `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`;
+      if (date >= start) out.push({ date, value: Math.round(v * 100) / 100, asOf: `${date}T16:00:00-05:00` });
+    }
+  } else {
+    if (!Array.isArray(raw)) throw new SourceError("parse", "응답 형식이 예상과 다름");
+    for (const r of raw as { localTradedAt?: string; closePrice?: string }[]) {
+      const date = String(r.localTradedAt ?? "").slice(0, 10);
+      const v = Number(String(r.closePrice ?? "").replace(/,/g, ""));
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(v)) continue;
+      if (date >= start) out.push({ date, value: v, asOf: r.localTradedAt! });
+    }
   }
-  if (out.length === 0) throw new SourceError("empty", `${seriesId} 유효한 값 없음`);
-  return out;
+  if (out.length === 0) throw new SourceError("empty", `${code}: 유효한 값 없음`);
+  return out.sort((a, b) => a.date.localeCompare(b.date));
 }

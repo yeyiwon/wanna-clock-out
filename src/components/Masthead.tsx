@@ -3,7 +3,7 @@ import { logout } from "@/app/login/actions";
 import { cookies } from "next/headers";
 import { Nav } from "./Nav";
 import { ThemeToggle } from "./ThemeToggle";
-import { Buddy } from "./Buddy";
+import { Face } from "./Face";
 import { Icon } from "./Icon";
 import { SideCollapse } from "./SideCollapse";
 
@@ -18,7 +18,7 @@ export async function Masthead() {
   const wordmark = (
     <Link href="/" className="wordmark" aria-label="퇴근하자 홈">
       <span className="wordmark-ava">
-        <Buddy size={30} />
+        <Face size={34} />
       </span>
       <span className="wordmark-text">
         퇴근하자

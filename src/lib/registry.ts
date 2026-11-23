@@ -13,14 +13,14 @@ export const SOURCES: Record<SourceId, Source> = {
     connection: "live",
     fields: ["fx", "rates", "equity"],
   },
-  fred: {
-    id: "fred",
-    name: "미 세인트루이스 연준",
-    dataset: "FRED 공개 CSV — 나스닥 종합(NASDAQCOM)·S&P 500(SP500)·미 국채 10년(DGS10)",
-    homepage: "https://fred.stlouisfed.org",
+  world: {
+    id: "world",
+    name: "네이버 금융",
+    dataset: "공개 시세 — 나스닥 종합·S&P 500·미 국채 10년 일별 종가 (키 불필요, 비공식)",
+    homepage: "https://m.stock.naver.com",
     schedule: "화면 요청 시 수집, 30분 보관",
-    publishLag: "미국 영업일 기준 1~2일 늦게 반영",
-    freshness: "일별 (1~2일 지연)",
+    publishLag: "미국 장 마감 후 반영 (한국시간 다음 날 아침)",
+    freshness: "일별 종가 (실시간 지수는 위 '지수 실시간')",
     connection: "live",
     fields: ["rates", "equity"],
   },
@@ -66,8 +66,8 @@ export const INDICATORS: Indicator[] = [
   // 증시를 맨 앞에
   { id: "kospi", name: "코스피", short: "KOSPI", field: "equity", unit: "pt", decimals: 2, sourceId: "ecos", thresholdPct: 1.2, tradingDayOnly: true },
   { id: "kosdaq", name: "코스닥", short: "KOSDAQ", field: "equity", unit: "pt", decimals: 2, sourceId: "ecos", thresholdPct: 1.5, tradingDayOnly: true },
-  { id: "nasdaq", name: "나스닥 종합", short: "NASDAQ", field: "equity", unit: "pt", decimals: 2, sourceId: "fred", thresholdPct: 1.5, tradingDayOnly: true },
-  { id: "sp500", name: "S&P 500", short: "S&P 500", field: "equity", unit: "pt", decimals: 2, sourceId: "fred", thresholdPct: 1.2, tradingDayOnly: true },
+  { id: "nasdaq", name: "나스닥 종합", short: "NASDAQ", field: "equity", unit: "pt", decimals: 2, sourceId: "world", thresholdPct: 1.5, tradingDayOnly: true },
+  { id: "sp500", name: "S&P 500", short: "S&P 500", field: "equity", unit: "pt", decimals: 2, sourceId: "world", thresholdPct: 1.2, tradingDayOnly: true },
   { id: "usdkrw", name: "원/달러 환율", short: "USD/KRW", field: "fx", unit: "원", decimals: 1, sourceId: "ecos", threshold: 7, tradingDayOnly: true },
   { id: "jpykrw", name: "원/100엔 환율", short: "JPY100/KRW", field: "fx", unit: "원", decimals: 2, sourceId: "ecos", threshold: 6, tradingDayOnly: true },
   { id: "eurkrw", name: "원/유로 환율", short: "EUR/KRW", field: "fx", unit: "원", decimals: 2, sourceId: "ecos", threshold: 8, tradingDayOnly: true },
@@ -77,7 +77,7 @@ export const INDICATORS: Indicator[] = [
   { id: "ktb10", name: "국고채 10년", short: "국고 10Y", field: "rates", unit: "%", decimals: 3, sourceId: "ecos", threshold: 0.05, tradingDayOnly: true },
   { id: "cd91", name: "CD 91일물", short: "CD 91일", field: "rates", unit: "%", decimals: 2, sourceId: "ecos", threshold: 0.03, tradingDayOnly: true },
   { id: "corpaa", name: "회사채 AA− 3년", short: "회사채 AA−", field: "rates", unit: "%", decimals: 3, sourceId: "ecos", threshold: 0.05, tradingDayOnly: true },
-  { id: "ust10", name: "미 국채 10년", short: "UST 10Y", field: "rates", unit: "%", decimals: 2, sourceId: "fred", threshold: 0.07, tradingDayOnly: true },
+  { id: "ust10", name: "미 국채 10년", short: "UST 10Y", field: "rates", unit: "%", decimals: 2, sourceId: "world", threshold: 0.07, tradingDayOnly: true },
 ];
 
 export function findIndicator(id: string): Indicator | undefined {

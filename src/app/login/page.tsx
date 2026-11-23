@@ -1,4 +1,4 @@
-import { Buddy } from "@/components/Buddy";
+import { Face } from "@/components/Face";
 import { authConfigured } from "@/lib/auth";
 import { LoginForm } from "./LoginForm";
 
@@ -9,7 +9,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <main className="login wrap">
       <div className="login-box">
-        <Buddy size={112} className="login-buddy" />
+        <Face size={96} className="login-buddy" />
         <h1>퇴근하자</h1>
         <p className="lede">빈칸만 채우면 프롬프트가 완성돼요. 받은 비밀번호로 들어와 주세요.</p>
         {authConfigured() ? (

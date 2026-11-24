@@ -1411,3 +1411,13 @@ main > *,
 .src-list li > .num {
   grid-column: 2 / -1;
 }
+/* 예전 홈 배치(bento)의 grid-area가 새 배치 순서를 엉키게 하지 않게 */
+.today-grid > * {
+  grid-area: auto;
+}
+textarea.input.nb-guide {
+  min-height: 220px !important;
+}
+textarea.input.memo-text {
+  min-height: 132px !important;
+}

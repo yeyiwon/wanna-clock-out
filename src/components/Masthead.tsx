@@ -22,7 +22,7 @@ export async function Masthead() {
       </span>
       <span className="wordmark-text">
         퇴근하자
-        <span className="wordmark-sub">프롬프트 제조기</span>
+        <span className="wordmark-sub">개인 업무 도구</span>
       </span>
     </Link>
   );

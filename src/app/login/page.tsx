@@ -11,7 +11,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div className="login-box">
         <Face size={96} className="login-buddy" />
         <h1>퇴근하자</h1>
-        <p className="lede">빈칸만 채우면 프롬프트가 완성돼요. 받은 비밀번호로 들어와 주세요.</p>
+        <p className="lede">회계·재무 개인 업무 도구. 받은 비밀번호로 들어와 주세요.</p>
         {authConfigured() ? (
           <LoginForm next={next ?? "/"} />
         ) : (

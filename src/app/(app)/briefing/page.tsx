@@ -73,8 +73,10 @@ export default async function BriefingPage({ searchParams }: { searchParams: Pro
           <p className="dim">평소 변동 폭을 넘은 지표가 없어요. 오늘은 따로 확인할 시장 변화가 없습니다.</p>
         ) : (
           <ol className="move-list">
-            {moves.map((c) => {
+            {moves.map((c, i) => {
               const d = fmtDelta(c.indicator, c.delta, c.pct);
+              // 같은 분야(예: 지수 4개)면 확인할 일은 처음 한 번만
+              const firstOfField = moves.findIndex((m) => m.indicator.field === c.indicator.field) === i;
               return (
                 <li key={c.indicator.id}>
                   <div className="ml-head">
@@ -86,7 +88,7 @@ export default async function BriefingPage({ searchParams }: { searchParams: Pro
                   <p className="ml-why">
                     평소 하루 변동의 {c.ratio.toFixed(1)}배{c.extreme ? ` · ${c.extreme}` : ""} · {c.current && fmtDate(c.current.date, false)} 기준 · {SOURCES[c.indicator.sourceId].name}
                   </p>
-                  {CHECK[c.indicator.field] && <p className="ml-check">확인할 것: {CHECK[c.indicator.field]}</p>}
+                  {firstOfField && CHECK[c.indicator.field] && <p className="ml-check">확인할 것: {CHECK[c.indicator.field]}</p>}
                 </li>
               );
             })}

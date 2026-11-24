@@ -33,7 +33,7 @@ export function reconcile(vouchers: SampleVoucher[], gl: SampleGL[], evidence: S
     const credit = gl.filter((g) => g.voucher === v.id && g.side === "대변").reduce((s, g) => s + g.amount, 0);
     const diff = debit - credit;
     const evCount = evidence.filter((e) => e.voucher === v.id).length;
-    const docUse = vouchers.filter((x) => x.doc === v.doc).length;
+    const docUse = v.doc ? vouchers.filter((x) => x.doc === v.doc).length : 0; // 빈 증빙번호는 중복으로 세지 않음
     const sod = v.maker === v.approver ? "오류" : "정상";
     const flag = v.input === "수기" || isWeekend(v.date) || v.kind === "역분개" || v.kind === "환불";
     const evDiff = evCount === 0 ? 0 : evidence.filter((e) => e.voucher === v.id).reduce((s, e) => s + e.amount, 0) - Math.abs(v.expected);

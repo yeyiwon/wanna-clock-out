@@ -11,6 +11,12 @@
 - **내 지식** — 즐겨찾는 템플릿·Notion 문장, 검증된 방법, 메모 (브라우저 저장).
 - **경제** — 지수 실시간: 네이버 금융 공개 시세(코스피·코스닥·나스닥·S&P 500 + 장 마감 후에도 움직이는 나스닥100·S&P500 선물(10분 지연)·원/달러, 키 불필요·비공식, `/api/live`, 로그인 필요, 장중 10초 갱신, 실패 시 일별 확정치). 일별 확정치: 한국은행 ECOS(환율·금리·지수), 네이버 금융 일별 종가(나스닥·S&P 500·미 국채 10년 — FRED는 Vercel 서버에서 연결이 거부돼 교체). 소식: 한국은행 보도자료·연합뉴스 RSS(제목·링크만).
 
+## Excel 자동화 (자동화 메뉴)
+- `public/downloads/recon-automation.xlsx` — 전표·증빙·은행 대사 자동화 파일(수식 방식, 붙여넣으면 자동 계산, 전표 500건·원본 5,000행).
+- `public/downloads/recon-sample-new.xlsx` — 붙여넣기 연습용 가상 자료 30건.
+- 두 파일은 `python3 scripts/build_recon_xlsx.py`로 만든다(원본 규칙: `scripts/source/recon-mvp.xlsx`). 판정 규칙은 `src/lib/recon.ts`, 대조 테스트는 `tests/recon.test.ts`.
+- 업로드 기능 없음. 실제 자료는 회사가 허용한 PC의 Excel에서만.
+
 ## 환경변수 (Vercel)
 | 이름 | 필수 | 내용 |
 |---|---|---|

@@ -9,24 +9,26 @@ export const metadata = { title: "자동화 · 퇴근하자" };
 
 const byGroup = (g: string) => PROMPTS.filter((p) => p.group === g);
 
-// 현재 Excel 파일에서 실제로 확인된 것만 '검증됨'에 둔다.
+// 실제로 확인한 것만 '검증됨'. Excel 앱 자체에서는 실행해 보지 못했다(작업한 Mac에 Excel 없음).
 const STATUS = {
   verified: [
-    "전표 검사 — 거래일·차대·증빙 누락·증빙번호 중복·승인분리·증빙금액 차이",
-    "은행 대사 — 미매칭·금액 차이·분할 입출금·2일 넘는 시차",
-    "최종 판정과 사유, 원본행 ID 추적",
-    "요약 시트 건수·합계 검산",
+    "새 샘플 30건을 붙여넣은 파일을 스프레드시트 엔진(Apple Numbers)으로 다시 계산 — 판정·사유·요약 30/30 일치",
+    "판정 규칙을 웹에서 따로 계산해 비교 — 기본 17건(기존 기대값)·샘플 30건(설계 의도)·이어 붙인 47건 모두 일치",
+    "18행 이후에 추가한 자료도 계산 (전표 500건·원본 5,000행까지)",
   ],
-  unverified: ["Power Query M 코드 — 파일을 받지 못해 웹에서도 확인 못 함 (Notion 실행서 기준 ‘초안’)", "사용 중인 Excel 버전에서의 재계산·날짜 형식"],
-  missing: ["실제 거래 자동 매칭 (예제는 은행 거래에 전표ID가 미리 붙어 있음)", "채권·채무 Aging, 13주 자금, 결산 관리", "회사 ERP·은행 연결 (의도적으로 만들지 않음)"],
+  unverified: ["Microsoft Excel 앱에서 직접 열기·재계산 (Windows/Mac 버전별 확인 필요)", "이어 붙인 47건·기본 17건 파일의 Numbers 재계산 (가져오기가 끝나지 않아 확인 못 함)"],
+  missing: [
+    "Power Query ‘새로고침’ 방식 — 이 파일은 붙여넣으면 바로 계산되는 수식 방식",
+    "실제 거래 자동 매칭 — 은행 거래의 ‘참조전표ID’로만 연결",
+    "Excel 취합·채권채무 Aging·13주 자금·결산 관리 자동화",
+  ],
 };
 
-const STEPS = [
-  { t: "내려받기", d: "가상 17건이 든 Excel을 받습니다." },
-  { t: "원본 4개 시트 확인", d: "전표원본·분개원본·증빙원본·은행원본. 열 이름과 순서는 그대로 둡니다." },
-  { t: "요약에서 검산", d: "원본 행 수, 차변·대변, 예상 입출금과 은행 합계를 봅니다." },
-  { t: "최종검토에서 판정 확인", d: "미일치 → 검토 필요 → 정상 일치 순서. 사유와 원본행 ID로 원본을 찾습니다." },
-  { t: "사람이 결론", d: "H~J열(담당 검토·승인 상태·후속 조치)은 직접 입력합니다. 자동 판정은 승인이 아닙니다." },
+const TYPES = [
+  { name: "전표·증빙·은행 대사", ready: true },
+  { name: "여러 Excel 파일 취합", ready: false },
+  { name: "채권·채무 Aging", ready: false },
+  { name: "13주 자금 예측", ready: false },
 ];
 
 export default function AutomationPage() {
@@ -34,7 +36,7 @@ export default function AutomationPage() {
     <>
       <header className="page-title">
         <h1>자동화</h1>
-        <p>반복 검토는 Excel 규칙에 맡기고, 사람은 예외만 봅니다.</p>
+        <p>가상 자료로 Excel 자동 검증을 연습합니다. 파일 받기 → 붙여넣기 → 결과 확인.</p>
       </header>
       <SubNav
         label="자동화 목차"
@@ -48,49 +50,69 @@ export default function AutomationPage() {
       />
 
       <section className="block recon-block" id="recon" aria-labelledby="rc-h">
-        <div className="recon-head">
-          <div>
-            <p className="eyebrow">Excel 템플릿 · 가상 데이터</p>
-            <h2 id="rc-h">전표·증빙·은행 대사</h2>
-            <p className="lede">전표 17건을 분개·증빙·은행 거래와 맞춰 보고, 건마다 정상 일치·검토 필요·미일치로 나눕니다.</p>
-          </div>
-          <div className="recon-dl">
-            <a className="btn primary" href="/downloads/recon-mvp.xlsx" download="회계재무_전표증빙은행대사_가상MVP.xlsx">
-              Excel 내려받기
-            </a>
-            <span className="dim small">xlsx · 31KB · 수식 기반 · 매크로 없음</span>
-          </div>
+        <h2 id="rc-h" className="sr-only">
+          전표·증빙·은행 대사
+        </h2>
+        <div className="auto-types" aria-label="자동화 종류">
+          {TYPES.map((t) => (
+            <div key={t.name} className={`auto-type${t.ready ? " is-ready" : ""}`} aria-current={t.ready ? "true" : undefined}>
+              <b>{t.name}</b>
+              <span>{t.ready ? "사용 가능" : "준비 중"}</span>
+            </div>
+          ))}
         </div>
+
+        <ol className="run-steps">
+          <li>
+            <div className="run-n">1</div>
+            <div className="run-body">
+              <h3>파일 두 개 받기</h3>
+              <p>자동화 파일과 연습용 가상 자료입니다. 둘 다 회사 자료가 아니에요.</p>
+              <div className="run-actions">
+                <a className="btn primary" href="/downloads/recon-automation.xlsx" download="전표증빙은행대사_자동화.xlsx">
+                  자동화 파일 받기
+                </a>
+                <a className="btn" href="/downloads/recon-sample-new.xlsx" download="대사_가상자료_30건.xlsx">
+                  가상 자료 30건 받기
+                </a>
+              </div>
+              <p className="run-meta">xlsx · 매크로·Power Query 없음 · Excel 2010 이상</p>
+            </div>
+          </li>
+          <li>
+            <div className="run-n">2</div>
+            <div className="run-body">
+              <h3>같은 이름 시트에 붙여넣기</h3>
+              <p>가상 자료의 전표원본·분개원본·증빙원본·은행원본을 자동화 파일의 같은 시트 2행부터 붙여넣으면 바로 계산돼요. 안 바뀌면 F9.</p>
+            </div>
+          </li>
+          <li>
+            <div className="run-n">3</div>
+            <div className="run-body">
+              <h3>‘결과’ 시트 확인</h3>
+              <p>미일치 → 검토 필요 → 정상 일치 순서로 보고, 담당 검토·승인 칸은 직접 적어요. 아래 표와 같으면 제대로 된 거예요.</p>
+            </div>
+          </li>
+        </ol>
 
         <dl className="verdicts">
           <div className="v-ok">
             <dt>정상 일치</dt>
-            <dd>설정된 검사를 모두 통과. 회계 승인 완료라는 뜻은 아니에요.</dd>
+            <dd>모든 검사 통과. 회계 승인이라는 뜻은 아니에요.</dd>
           </div>
           <div className="v-warn">
             <dt>검토 필요</dt>
-            <dd>예외가 하나라도 있음. 사유 칸에 첫 번째 원인이 적혀요.</dd>
+            <dd>예외가 하나 이상. 사유 칸에 원인이 적혀요.</dd>
           </div>
           <div className="v-bad">
             <dt>미일치</dt>
-            <dd>전표에 맞는 은행 거래가 없음. 가장 먼저 확인합니다.</dd>
+            <dd>맞는 은행 거래가 없음. 가장 먼저 확인해요.</dd>
           </div>
         </dl>
 
         <ReconPreview />
 
         <div className="recon-cols">
-          <section aria-labelledby="st-h">
-            <h3 id="st-h">사용 순서</h3>
-            <ol className="steps-line">
-              {STEPS.map((s) => (
-                <li key={s.t}>
-                  <b>{s.t}</b>
-                  <span>{s.d}</span>
-                </li>
-              ))}
-            </ol>
-          </section>
           <section aria-labelledby="vs-h">
             <h3 id="vs-h">어디까지 됐나</h3>
             <div className="state-list">
@@ -113,8 +135,12 @@ export default function AutomationPage() {
                 ))}
               </ul>
             </div>
+          </section>
+          <section aria-labelledby="sf-h">
+            <h3 id="sf-h">실제 자료는</h3>
+            <p className="lede small-lede">회사가 허용한 PC의 Excel에서만 붙여넣어 쓰세요. 이 웹에는 올리는 기능이 없고, 파일은 내려받기만 됩니다.</p>
             <p className="dim small">
-              검증: 이 웹이 같은 규칙으로 다시 계산해 Excel의 기대 판정 17/17, 사유, 요약 합계가 모두 같은지 테스트합니다.{" "}
+              규칙 원문:{" "}
               <a href={NOTION_PAGES.master} target="_blank" rel="noreferrer">
                 Notion 실행서 <Icon name="external" size={12} />
               </a>

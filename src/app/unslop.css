@@ -1421,3 +1421,112 @@ textarea.input.nb-guide {
 textarea.input.memo-text {
   min-height: 132px !important;
 }
+
+/* ── 버튼에는 테두리 없음: 옅은 바탕색으로만 구분, 선택은 색을 채움 ── */
+.btn,
+.chip-btn,
+.chip-link,
+.task-pill,
+.date-trigger,
+.theme-toggle,
+.icon-btn,
+.txt-btn,
+.side-out,
+.seg,
+.seg button,
+.seg a,
+.recon-filter button,
+.subnav2,
+.subnav2 a,
+.linklike,
+.side-collapse {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.btn,
+.chip-btn,
+.chip-link,
+.date-trigger,
+.theme-toggle {
+  background: color-mix(in srgb, var(--text) 7%, transparent) !important;
+  color: var(--text);
+}
+.btn:hover:not([disabled]),
+.chip-btn:hover,
+.chip-link:hover,
+.date-trigger:hover,
+.theme-toggle:hover {
+  background: color-mix(in srgb, var(--text) 12%, transparent) !important;
+}
+.btn.ghost {
+  background: transparent !important;
+}
+.btn.ghost:hover:not([disabled]) {
+  background: color-mix(in srgb, var(--text) 7%, transparent) !important;
+}
+.btn.primary,
+.btn.solid {
+  background: var(--mint) !important;
+  color: var(--on-accent) !important;
+}
+.btn.primary:hover:not([disabled]),
+.btn.solid:hover:not([disabled]) {
+  background: color-mix(in srgb, var(--mint) 86%, var(--text)) !important;
+}
+.btn[disabled] {
+  background: color-mix(in srgb, var(--text) 5%, transparent) !important;
+  color: var(--text-3) !important;
+}
+/* 선택된 칩·작업: 색을 채움 */
+.chip-btn[aria-pressed="true"],
+.task-pill[aria-checked="true"] {
+  background: var(--mint) !important;
+  color: var(--on-accent) !important;
+}
+.task-pill[aria-checked="true"] * {
+  color: var(--on-accent) !important;
+}
+.task-pill[aria-checked="true"] > span {
+  opacity: 0.75;
+}
+.task-pill {
+  background: color-mix(in srgb, var(--text) 5%, transparent) !important;
+}
+.task-pill:hover {
+  background: color-mix(in srgb, var(--text) 9%, transparent) !important;
+}
+.date-trigger[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--text) 12%, transparent) !important;
+}
+/* 세그먼트: 바탕 한 판 위에 선택 칸만 밝게 */
+.seg {
+  background: color-mix(in srgb, var(--text) 6%, transparent) !important;
+}
+.seg [aria-current="true"],
+.seg [aria-checked="true"] {
+  background: var(--panel) !important;
+  color: var(--text) !important;
+}
+/* 키보드로 움직일 때만 위치 표시 (마우스 클릭 땐 안 보임) */
+.btn:focus-visible,
+.chip-btn:focus-visible,
+.task-pill:focus-visible,
+.date-trigger:focus-visible,
+.seg button:focus-visible,
+.icon-btn:focus-visible,
+.txt-btn:focus-visible {
+  outline: 2px solid var(--focus) !important;
+  outline-offset: 2px;
+}
+.btn:focus:not(:focus-visible),
+.chip-btn:focus:not(:focus-visible),
+.task-pill:focus:not(:focus-visible) {
+  outline: none;
+}
+.side-collapse {
+  background: color-mix(in srgb, var(--text) 7%, transparent) !important;
+  color: var(--text-2) !important;
+}
+.side-collapse:hover {
+  background: color-mix(in srgb, var(--text) 12%, transparent) !important;
+}

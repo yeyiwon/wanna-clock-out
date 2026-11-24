@@ -16,6 +16,12 @@ export interface ReconRow {
   bankReason: string;
   expected: number;
   bankTotal: number;
+  date: string | null;
+  debit: number;
+  credit: number;
+  evidenceDiff: number;
+  bankCount: number;
+  docUse: number;
 }
 
 const dayDiff = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86400000;
@@ -64,7 +70,10 @@ export function reconcile(vouchers: SampleVoucher[], gl: SampleGL[], evidence: S
 
     // 최종검토 시트 D열
     const final: Verdict = bankVerdict === "미일치" ? "미일치" : voucherVerdict === "검토 필요" || bankVerdict === "검토 필요" ? "검토 필요" : "정상 일치";
-    return { voucher: v.id, desc: v.desc, sourceRow: v.row, voucherVerdict, bankVerdict, final, voucherReason, bankReason, expected: v.expected, bankTotal };
+    return {
+      voucher: v.id, desc: v.desc, sourceRow: v.row, voucherVerdict, bankVerdict, final, voucherReason, bankReason,
+      expected: v.expected, bankTotal, date: v.date, debit, credit, evidenceDiff: evDiff, bankCount: hits.length, docUse,
+    };
   });
 }
 

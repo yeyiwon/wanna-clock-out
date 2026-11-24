@@ -36,3 +36,23 @@ test("기밀처럼 보이는 입력 경고", () => {
   assert.equal(looksConfidential("12,500,000원 송금 확인"), "금액");
   assert.equal(looksConfidential("운동 30분"), null);
 });
+
+import { postpone, toggleHold } from "../src/lib/todo.ts";
+
+test("보류: 오늘 목록·진행률·이월에서 빠지고, 다시 진행하면 돌아온다", () => {
+  let list = [t("1", "normal", "2026-11-22"), t("2", "high", null)];
+  list = toggleHold(list, "1");
+  const s = sections(list, "2026-11-23");
+  assert.deepEqual(s.today.map((x) => x.id), ["2"]);
+  assert.deepEqual(s.held.map((x) => x.id), ["1"]);
+  assert.equal(rollover(list, "2026-11-23").moved, 0); // 보류는 이월하지 않음
+  list = toggleHold(list, "1");
+  assert.equal(rollover(list, "2026-11-23").moved, 1);
+});
+
+test("내일로 미루기: 마감이 다음 날이 되고 이월 횟수는 그대로", () => {
+  const list = postpone([t("1", "normal", null)], "1", "2026-11-30");
+  assert.equal(list[0].due, "2026-12-01");
+  assert.equal(list[0].carried, 0);
+  assert.deepEqual(sections(list, "2026-11-30").upcoming.map((x) => x.id), ["1"]);
+});

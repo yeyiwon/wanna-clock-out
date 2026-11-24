@@ -12,6 +12,7 @@ import { parseJSON, useStoredRaw, writeStored } from "./useStored";
 // 저장하는 것: 작업 유형 · 선택형 값 · 추천 AI · 결과 형식. 자유 입력(작업 순서·참고 상황)은 저장하지 않는다.
 const LAST_KEY = "pfi_builder_last";
 const PRESET_KEY = "pfi_builder_presets";
+export const PREFS_KEY = "pfi_prefs"; // 설정 화면의 기본 AI·결과 형식
 
 interface Setting {
   task: string;
@@ -28,6 +29,7 @@ const findPrompt = (id: string) => PROMPTS.find((p) => p.id === id);
 
 export function Builder({ initialTask, initialPreset }: { initialTask?: string; initialPreset?: string }) {
   const lastRaw = useStoredRaw(LAST_KEY);
+  const prefs = parseJSON<{ tool?: string; format?: string }>(useStoredRaw(PREFS_KEY), {});
   const presetRaw = useStoredRaw(PRESET_KEY);
   const last = useMemo(() => parseJSON<Record<string, Setting>>(lastRaw, {}), [lastRaw]);
   const presets = useMemo(() => parseJSON<Preset[]>(presetRaw, []), [presetRaw]);
@@ -37,8 +39,8 @@ export function Builder({ initialTask, initialPreset }: { initialTask?: string; 
   const [byTask, setByTask] = useState<Record<string, { values: Values; tool: Tool; format: string }>>({});
   const cur = byTask[taskId] ?? {
     values: { ...initialValues(task), ...(last[taskId]?.values ?? {}) },
-    tool: last[taskId]?.tool ?? task.recommended,
-    format: last[taskId]?.format ?? OUTPUT_FORMATS[0],
+    tool: last[taskId]?.tool ?? (prefs.tool === "chatgpt" || prefs.tool === "claude" ? prefs.tool : task.recommended),
+    format: last[taskId]?.format ?? (prefs.format && OUTPUT_FORMATS.includes(prefs.format) ? prefs.format : OUTPUT_FORMATS[0]),
   };
   const [edited, setEdited] = useState<string | null>(null);
   const [stale, setStale] = useState(false); // 직접 고친 뒤 입력이 바뀌었는지
@@ -191,11 +193,17 @@ export function Builder({ initialTask, initialPreset }: { initialTask?: string; 
           )}
 
           <p className="b-source">
-            바탕: Notion &lsquo;
-            <a href={NOTION_PAGES[base.page]} target="_blank" rel="noreferrer">
-              {base.title}
-            </a>
-            &rsquo; 원문의 빈칸에 값을 넣어요.
+            {base.local ? (
+              <>바탕: 퇴근하자 기본 템플릿 &lsquo;{base.title}&rsquo;</>
+            ) : (
+              <>
+                바탕: Notion &lsquo;
+                <a href={NOTION_PAGES[base.page]} target="_blank" rel="noreferrer">
+                  {base.title}
+                </a>
+                &rsquo;
+              </>
+            )}
           </p>
         </section>
 

@@ -17,8 +17,8 @@ test("모든 빈칸 구절이 Notion 원문에 정확히 한 번 있다", () => 
   }
 });
 
-test("기본값만으로 채우면 Notion 원문과 같다 (기본값이 원문 구절과 일치)", () => {
-  for (const id of ["voucher", "close", "econ", "cash", "recon", "variance", "standards"]) {
+test("기본값만으로 채우면 원문과 같다 (기본값이 원문 구절과 일치)", () => {
+  for (const id of ["voucher", "close", "finance", "report", "audit"]) {
     const t = TASKS.find((x) => x.id === id)!;
     const norm = (x: string) => x.replace(/\s+/g, " ");
     assert.equal(norm(fillBase(t, find(t.base)!, initialValues(t))), norm(find(t.base)!.text), id);

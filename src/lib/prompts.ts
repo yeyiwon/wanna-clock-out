@@ -13,7 +13,7 @@ export const NOTION_PAGES = {
   claude: "https://app.notion.com/p/420aaf785efc8118bd00c19d712e7e6b",
 } as const;
 
-export type PromptGroup = "BEST 6" | "정기 알림" | "심화 예제" | "개인 설정" | "Notion 기록";
+export type PromptGroup = "BEST 6" | "정기 알림" | "심화 예제" | "개인 설정" | "Notion 기록" | "기본 템플릿";
 export type Tool = "chatgpt" | "claude";
 
 export interface PromptEntry {
@@ -22,11 +22,40 @@ export interface PromptEntry {
   group: PromptGroup;
   tool: Tool;
   page: keyof typeof NOTION_PAGES;
+  /** Notion 원문 사본이 아니라 이 사이트가 만든 기본 템플릿 */
+  local?: boolean;
   text: string;
   check?: string; // Notion에 적힌 검수 기준
 }
 
 export const PROMPTS: PromptEntry[] = [
+  {
+    id: "w-finance",
+    title: "재무·자금 현황 분석",
+    group: "기본 템플릿",
+    tool: "chatgpt",
+    page: "main",
+    local: true,
+    text: "가상의 재무·자금 현황 자료를 기준으로 분석 방법을 정리해줘.\n유동성·차입금·운전자본을 중심으로 전월 대비 변화를 비교하고,\n위험 신호와 판단 기준, 추가로 확인할 자료를 표로 정리해줘.\n금리 상승·환율 변동이 미칠 영향을 기준·악화 시나리오로 나눠 보여주고,\n확인된 사실과 가정을 구분해줘.",
+  },
+  {
+    id: "w-report",
+    title: "경영진·팀장 보고서",
+    group: "기본 템플릿",
+    tool: "chatgpt",
+    page: "main",
+    local: true,
+    text: "가상 자료를 바탕으로 경영진에게 올릴 보고서 초안을 작성해줘.\n주제는 [보고 주제]야.\n1페이지 요약 형식으로, 결론과 요청 사항을 맨 앞에 두고\n핵심 메시지 3개와 근거 숫자, 위험 요인과 대응, 다음 조치·담당·기한을 정리해줘.\n숫자는 계산식을 함께 보여주고, 확인되지 않은 내용은 '확인 필요'로 표시해줘.",
+  },
+  {
+    id: "w-audit",
+    title: "감사·내부통제 대응 체크리스트",
+    group: "기본 템플릿",
+    tool: "claude",
+    page: "main",
+    local: true,
+    text: "외부감사 기말 감사에 대응하기 위한 체크리스트를 만들어줘.\n대상 영역은 매출·매출채권·재고자산이야.\n영역별로 감사인이 요청할 가능성이 높은 자료, 미리 확인할 통제 절차, 자주 지적되는 사항, 담당·기한 칸을 표로 정리해줘.\n내부회계관리제도 관점의 핵심 통제와 증빙 보관 기준도 함께 적어줘.\n회사 실제 자료는 요청하지 말고 일반적인 기준과 가상 예시로만 설명해줘.",
+  },
   {
     id: "b1-merge",
     title: "엑셀 파일 취합",

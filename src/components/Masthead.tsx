@@ -43,13 +43,6 @@ export async function Masthead() {
             <SideCollapse initial={collapsed} />
           </div>
 
-          <form action="/prompts" role="search" className="side-search">
-            <label>
-              <span className="sr-only">가이드 검색</span>
-              <Icon name="search" size={16} />
-              <input type="search" name="q" placeholder="가이드 검색" />
-            </label>
-          </form>
 
           <Nav variant="side" />
 

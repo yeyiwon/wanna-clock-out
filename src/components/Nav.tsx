@@ -6,12 +6,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Icon, type IconName } from "./Icon";
 
 export const NAV_ITEMS: { href: string; label: string; short: string; icon: IconName; tip: string; match: string[] }[] = [
-  { href: "/", label: "홈", short: "홈", icon: "home", tip: "오늘 할 일부터 봐요.", match: ["/"] },
-  { href: "/builder", label: "프롬프트 제조기", short: "제조기", icon: "spark", tip: "작업을 고르고 빈칸만 채우면 완성돼요.", match: ["/builder"] },
-  { href: "/setup", label: "AI 설정", short: "AI 설정", icon: "user", tip: "ChatGPT·Claude 개인 지침을 복사해요.", match: ["/setup"] },
-  { href: "/automation", label: "자동화", short: "자동화", icon: "grid", tip: "", match: ["/automation"] },
-  { href: "/guide", label: "가이드", short: "가이드", icon: "book", tip: "", match: ["/guide", "/prompts"] },
-  { href: "/briefing", label: "경제", short: "경제", icon: "chart", tip: "공식 통계와 경제 소식을 봐요.", match: ["/briefing"] },
+  { href: "/", label: "오늘", short: "오늘", icon: "home", tip: "", match: ["/"] },
+  { href: "/builder", label: "AI 도우미", short: "AI 도우미", icon: "spark", tip: "", match: ["/builder"] },
+  { href: "/briefing", label: "브리핑", short: "브리핑", icon: "chart", tip: "", match: ["/briefing"] },
+  { href: "/notes", label: "노트", short: "노트", icon: "bookmark", tip: "", match: ["/notes"] },
+  { href: "/settings", label: "설정", short: "설정", icon: "sliders", tip: "", match: ["/settings"] },
 ];
 
 function activeFor(path: string) {

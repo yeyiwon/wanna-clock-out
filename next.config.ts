@@ -11,6 +11,15 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // 정리하며 없앤 주소는 새 위치로 (북마크·Notion 링크가 깨지지 않게)
+  async redirects() {
+    return [
+      { source: "/setup", destination: "/settings", permanent: false },
+      { source: "/guide", destination: "/notes", permanent: false },
+      { source: "/prompts", destination: "/builder", permanent: false },
+      { source: "/automation", destination: "/", permanent: false },
+    ];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

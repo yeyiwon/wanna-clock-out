@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { PRIORITY_LABEL, looksConfidential, newTodo, rollover, sections, todayKST, toggle, type Priority, type Todo } from "@/lib/todo";
+import { PRIORITY_LABEL, looksConfidential, newTodo, postpone, rollover, sections, todayKST, toggle, toggleHold, type Priority, type Todo } from "@/lib/todo";
 import { BLOCKED, parseJSON, useStoredRaw, writeStored } from "./useStored";
 import { DateField } from "./DateField";
 
@@ -31,7 +31,7 @@ export function TodoPanel() {
   const raw = useStoredRaw(KEY);
   const list = useMemo(() => parseJSON<Todo[]>(raw, []), [raw]);
   const today = useSyncExternalStore(subscribeDay, () => todayKST(), () => null);
-  const [tab, setTab] = useState<"today" | "upcoming" | "done">("today");
+  const [tab, setTab] = useState<"today" | "upcoming" | "held" | "done">("today");
   const [title, setTitle] = useState("");
   const [prio, setPrio] = useState<Priority>("normal");
   const [due, setDue] = useState("");
@@ -59,7 +59,7 @@ export function TodoPanel() {
   if (!today || raw === undefined) return <div className="todo todo-loading" aria-busy="true" />;
   const s = sections(list, today);
   const warn = looksConfidential(title);
-  const shown = tab === "today" ? s.today : tab === "upcoming" ? s.upcoming : s.done.slice(0, 30);
+  const shown = tab === "today" ? s.today : tab === "upcoming" ? s.upcoming : tab === "held" ? s.held : s.done.slice(0, 30);
 
   const add = (e: React.FormEvent) => {
     e.preventDefault();
@@ -128,6 +128,7 @@ export function TodoPanel() {
           [
             ["today", "오늘", s.today.length],
             ["upcoming", "예정", s.upcoming.length],
+            ["held", "보류", s.held.length],
             ["done", "완료", s.done.length],
           ] as const
         ).map(([k, label, n]) => (
@@ -138,7 +139,7 @@ export function TodoPanel() {
       </div>
 
       {shown.length === 0 ? (
-        <p className="todo-empty">{tab === "today" ? "오늘 할 일이 없어요. 위에 하나 적어 볼까요?" : tab === "upcoming" ? "예정된 일이 없어요." : "아직 완료한 일이 없어요."}</p>
+        <p className="todo-empty">{tab === "today" ? "오늘 할 일이 없어요." : tab === "upcoming" ? "예정된 일이 없어요." : tab === "held" ? "보류한 일이 없어요." : "아직 완료한 일이 없어요."}</p>
       ) : (
         <ul className="todo-list" role="tabpanel">
           {shown.map((t) => (
@@ -192,6 +193,16 @@ export function TodoPanel() {
               </div>
               {editing !== t.id && (
                 <div className="todo-acts">
+                  {!t.done && (
+                    <button type="button" className="txt-btn" onClick={() => save(toggleHold(list, t.id))}>
+                      {t.held ? "다시 진행" : "보류"}
+                    </button>
+                  )}
+                  {!t.done && !t.held && (
+                    <button type="button" className="txt-btn" onClick={() => save(postpone(list, t.id, today))}>
+                      내일로
+                    </button>
+                  )}
                   {!t.done && (
                     <button type="button" className="icon-btn" aria-label={`${t.title} 수정`} onClick={() => {
                         setEditDue(t.due && t.due !== today ? t.due : "");

@@ -11,6 +11,7 @@ export interface Todo {
   doneAt: string | null; // 완료한 날짜 (YYYY-MM-DD)
   createdAt: string;
   carried: number; // 이월된 횟수
+  held?: boolean; // 보류 — 오늘 목록·진행률·이월에서 빠짐
 }
 
 export const PRIORITY_LABEL: Record<Priority, string> = { high: "중요", normal: "보통", low: "여유" };
@@ -24,7 +25,7 @@ export function todayKST(now = Date.now()): string {
 export function rollover(list: Todo[], today: string): { list: Todo[]; moved: number } {
   let moved = 0;
   const next = list.map((t) => {
-    if (!t.done && t.due && t.due < today) {
+    if (!t.done && !t.held && t.due && t.due < today) {
       moved++;
       return { ...t, due: today, carried: t.carried + 1 };
     }
@@ -37,12 +38,13 @@ const byImportance = (a: Todo, b: Todo) =>
   RANK[a.priority] - RANK[b.priority] || (a.due ?? "").localeCompare(b.due ?? "") || a.createdAt.localeCompare(b.createdAt);
 
 export function sections(list: Todo[], today: string) {
-  const todayList = list.filter((t) => !t.done && (!t.due || t.due <= today)).sort(byImportance);
-  const upcoming = list.filter((t) => !t.done && t.due && t.due > today).sort((a, b) => a.due!.localeCompare(b.due!) || RANK[a.priority] - RANK[b.priority]);
+  const todayList = list.filter((t) => !t.done && !t.held && (!t.due || t.due <= today)).sort(byImportance);
+  const upcoming = list.filter((t) => !t.done && !t.held && t.due && t.due > today).sort((a, b) => a.due!.localeCompare(b.due!) || RANK[a.priority] - RANK[b.priority]);
+  const held = list.filter((t) => !t.done && t.held).sort(byImportance);
   const done = list.filter((t) => t.done).sort((a, b) => (b.doneAt ?? "").localeCompare(a.doneAt ?? "") || b.createdAt.localeCompare(a.createdAt));
   const doneToday = done.filter((t) => t.doneAt === today).length;
   const total = todayList.length + doneToday;
-  return { today: todayList, upcoming, done, doneToday, progress: total ? doneToday / total : 0, total };
+  return { today: todayList, upcoming, held, done, doneToday, progress: total ? doneToday / total : 0, total };
 }
 
 export function newTodo(title: string, priority: Priority, due: string | null, id: string, nowIso: string): Todo {
@@ -59,4 +61,17 @@ export function looksConfidential(title: string): string | null {
   if (/\d{2,6}-\d{2,6}-\d{2,8}/.test(title)) return "계좌·전화번호";
   if (/(주식회사|㈜|\(주\))/.test(title)) return "회사명";
   return null;
+}
+
+/** 보류 ↔ 다시 진행 */
+export function toggleHold(list: Todo[], id: string): Todo[] {
+  return list.map((t) => (t.id === id ? { ...t, held: !t.held } : t));
+}
+
+/** 내일로 미루기 (이월 횟수는 세지 않음 — 직접 미룬 것) */
+export function postpone(list: Todo[], id: string, today: string): Todo[] {
+  const d = new Date(`${today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  const tomorrow = d.toISOString().slice(0, 10);
+  return list.map((t) => (t.id === id ? { ...t, due: tomorrow, held: false } : t));
 }

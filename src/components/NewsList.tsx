@@ -2,6 +2,7 @@ import { fmtKST } from "@/lib/calendar";
 import { newsOf } from "@/lib/data";
 import { NEWS_FEEDS, type FeedId } from "@/lib/live/news";
 import { Icon } from "./Icon";
+import { NewMark } from "./SeenNews";
 
 function when(iso: string) {
   return fmtKST(iso);
@@ -30,6 +31,7 @@ export function NewsList({ feed, limit = 8 }: { feed: FeedId; limit?: number }) 
             {st.items.slice(0, limit).map((n) => (
               <li key={n.link}>
                 <a href={n.link} target="_blank" rel="noreferrer">
+                  <NewMark at={n.publishedAt} />
                   {n.title}
                 </a>
                 <span className="num">{when(n.publishedAt)}</span>
